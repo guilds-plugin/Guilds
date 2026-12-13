@@ -422,6 +422,8 @@ public final class Guilds extends JavaPlugin {
         pendingGuildDeletes.removeAll(snapshot.getGuildDeletes());
         try {
             previous.close();
+        } catch (RuntimeException e) {
+            LoggingUtils.warn("The previous storage connection could not be closed after migration; the new backend remains active.", e);
         } finally {
             persistenceWriter.resume();
             finishMigrationState();
