@@ -1,5 +1,0 @@
-backend,insert,autosave_update,restart_load,delete,restart_absent
-JSON,pass,pass,pass,pass,pass
-SQLite,pass,pass,pass,pass,pass
-MySQL,pass,pass,pass,pass,pass
-MariaDB,pass,pass,pass,pass,pass

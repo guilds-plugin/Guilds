@@ -1,4 +1,0 @@
-name: ReleaseSmoke
-version: 1.0
-main: ReleaseSmoke
-depend: [Guilds]
