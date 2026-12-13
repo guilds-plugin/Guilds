@@ -1,6 +1,0 @@
-pair=1 baseline_samples=1225 snapshot_samples=1225 baseline_window_peak_ms=232 snapshot_window_peak_ms=86 change_ms=-146 reduction_percent=62.9
-pair=2 baseline_samples=1225 snapshot_samples=1225 baseline_window_peak_ms=257 snapshot_window_peak_ms=93 change_ms=-164 reduction_percent=63.8
-pair=3 baseline_samples=1225 snapshot_samples=1225 baseline_window_peak_ms=265 snapshot_window_peak_ms=96 change_ms=-169 reduction_percent=63.8
-pair=4 baseline_samples=1225 snapshot_samples=1225 baseline_window_peak_ms=360 snapshot_window_peak_ms=109 change_ms=-251 reduction_percent=69.7
-pair=5 baseline_samples=1225 snapshot_samples=1225 baseline_window_peak_ms=267 snapshot_window_peak_ms=103 change_ms=-164 reduction_percent=61.4
-pairs=5 median_baseline_peak_ms=265 median_snapshot_peak_ms=96 median_paired_change_ms=-164 median_peak_reduction_percent=63.8 baseline_range_ms=232..360 snapshot_range_ms=86..109

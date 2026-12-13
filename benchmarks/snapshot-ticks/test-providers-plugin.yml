@@ -1,4 +1,0 @@
-name: TestProviders
-version: 1.0
-main: TestProviders
-depend: [Vault]
