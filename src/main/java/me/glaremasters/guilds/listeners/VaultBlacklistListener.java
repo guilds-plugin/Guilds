@@ -14,9 +14,9 @@ import org.bukkit.event.inventory.ClickType;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryCloseEvent;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.ItemMeta;
 
 import java.util.List;
-import java.util.stream.Collectors;
 
 /**
  * Created by Glare
@@ -108,11 +108,13 @@ public class VaultBlacklistListener implements Listener {
         if (!item.hasItemMeta())
             return;
 
+        final ItemMeta itemMeta = item.getItemMeta();
+
         // Check if it has a display name
-        if (item.getItemMeta().hasDisplayName()) {
+        if (itemMeta.hasDisplayName()) {
             // set cancelled if contains name
             event.setCancelled(settingsManager.getProperty(GuildVaultSettings.BLACKLIST_NAMES).stream().anyMatch(m ->
-                    m.equalsIgnoreCase(ACFBukkitUtil.removeColors(item.getItemMeta().getDisplayName()))));
+                    m.equalsIgnoreCase(ACFBukkitUtil.removeColors(itemMeta.getDisplayName()))));
         }
 
         // check if event is cancelled
@@ -122,28 +124,27 @@ public class VaultBlacklistListener implements Listener {
         }
 
         // check if item has lore
-        if (!item.getItemMeta().hasLore())
+        if (!itemMeta.hasLore())
             return;
 
-        // set cancelled if contains lore
-        List<String> lore = item.getItemMeta().getLore().stream()
-                .map(ACFBukkitUtil::removeColors).collect(Collectors.toList());
-
-        // loop through string list
-        for (String check : settingsManager.getProperty(GuildVaultSettings.BLACKLIST_LORES)) {
-            // check if the lore contains it
-            if (!check.equalsIgnoreCase("")) {
-                if (lore.stream().anyMatch(l -> l.contains(check))) {
-                    // cancel the event
-                    event.setCancelled(true);
-                    break;
-                }
-            }
-        }
+        event.setCancelled(containsBlacklistedLore(
+                itemMeta.getLore(), settingsManager.getProperty(GuildVaultSettings.BLACKLIST_LORES)));
 
         // check if event is cancelled, if not, check name
         if (event.isCancelled()) {
             guilds.getCommandManager().getCommandIssuer(player).sendInfo(Messages.VAULTS__BLACKLISTED);
         }
+    }
+
+    static boolean containsBlacklistedLore(final List<String> lore, final List<String> blacklist) {
+        for (String line : lore) {
+            final String plainLine = ACFBukkitUtil.removeColors(line);
+            for (String check : blacklist) {
+                if (!check.equalsIgnoreCase("") && plainLine.contains(check)) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 }
