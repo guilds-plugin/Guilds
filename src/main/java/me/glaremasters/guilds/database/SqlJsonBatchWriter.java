@@ -44,7 +44,8 @@ public final class SqlJsonBatchWriter {
         final String statement;
         if (backend == DatabaseBackend.MYSQL || backend == DatabaseBackend.MARIADB) {
             statement = "INSERT INTO " + prefix + table + " (id, data) VALUES (:id, :data) "
-                    + "ON DUPLICATE KEY UPDATE data = VALUES(data)";
+                    + "ON DUPLICATE KEY UPDATE data = IF(CAST(data AS BINARY) <> CAST(VALUES(data) AS BINARY), "
+                    + "VALUES(data), data)";
         } else if (backend == DatabaseBackend.SQLITE) {
             statement = "INSERT INTO " + prefix + table + " (id, data) VALUES (:id, :data) "
                     + "ON CONFLICT(id) DO UPDATE SET data = excluded.data WHERE data IS NOT excluded.data";

@@ -11,16 +11,16 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class SqlJsonBatchWriterIntegrationTest {
     @Test
-    void mysqlBatchUpsertsRecords() {
+    void mysqlBatchUpsertsRecords() throws Exception {
         verifyBackend("GUILDS_MYSQL_JDBC_URL", DatabaseBackend.MYSQL);
     }
 
     @Test
-    void mariaDbBatchUpsertsRecords() {
+    void mariaDbBatchUpsertsRecords() throws Exception {
         verifyBackend("GUILDS_MARIADB_JDBC_URL", DatabaseBackend.MARIADB);
     }
 
-    private static void verifyBackend(String urlVariable, DatabaseBackend backend) {
+    private static void verifyBackend(String urlVariable, DatabaseBackend backend) throws Exception {
         String url = System.getenv(urlVariable);
         Assumptions.assumeTrue(url != null && !url.isEmpty(), urlVariable + " is not configured");
         String user = System.getenv().getOrDefault("GUILDS_SQL_USER", "root");
@@ -29,7 +29,9 @@ class SqlJsonBatchWriterIntegrationTest {
         String table = "guilds_upsert_test";
         jdbi.useHandle(handle -> {
             handle.execute("DROP TABLE IF EXISTS " + table);
-            handle.execute("CREATE TABLE " + table + " (id VARCHAR(36) PRIMARY KEY, data JSON NOT NULL, CHECK (id <> 'guild-bad'))");
+            handle.execute("CREATE TABLE " + table + " (id VARCHAR(36) PRIMARY KEY, data JSON NOT NULL, "
+                    + "updated_at TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) "
+                    + "ON UPDATE CURRENT_TIMESTAMP(6), CHECK (id <> 'guild-bad'))");
         });
 
         try {
@@ -46,6 +48,12 @@ class SqlJsonBatchWriterIntegrationTest {
             assertEquals("updated", jdbi.withHandle(handle -> handle.createQuery(
                     "SELECT JSON_UNQUOTE(JSON_EXTRACT(data, '$.name')) FROM " + table
                             + " WHERE id = 'guild-one'").mapTo(String.class).one()));
+            String unchangedTimestamp = jdbi.withHandle(handle -> handle.createQuery(
+                    "SELECT updated_at FROM " + table + " WHERE id = 'guild-one'").mapTo(String.class).one());
+            Thread.sleep(10);
+            SqlJsonBatchWriter.upsert(jdbi, backend, "", table, records);
+            assertEquals(unchangedTimestamp, jdbi.withHandle(handle -> handle.createQuery(
+                    "SELECT updated_at FROM " + table + " WHERE id = 'guild-one'").mapTo(String.class).one()));
 
             Map<String, String> partial = new LinkedHashMap<>();
             partial.put("guild-before", "{\"name\":\"before\"}");
