@@ -1212,14 +1212,17 @@ public class GuildHandler {
         final String spyFormat = settingsManager.getProperty(GuildSettings.SPY_CHAT_FORMAT);
         final boolean logChat = settingsManager.getProperty(GuildSettings.LOG_GUILD_CHAT);
 
-        guild.sendMessage(chatGenerator(guild, player, chatFormat, message));
+        final String formattedGuildMessage = chatGenerator(guild, player, chatFormat, message);
+        guild.sendMessage(formattedGuildMessage);
+
+        final String formattedSpyMessage = chatGenerator(guild, player, spyFormat, message);
 
         for (final Player spy : spies) {
-            spy.sendMessage(chatGenerator(guild, player, spyFormat, message));
+            spy.sendMessage(formattedSpyMessage);
         }
 
         if (logChat) {
-            LoggingUtils.info(chatGenerator(guild, player, spyFormat, message));
+            LoggingUtils.info(formattedSpyMessage);
         }
     }
 
@@ -1237,19 +1240,21 @@ public class GuildHandler {
         final String spyFormat = settingsManager.getProperty(GuildSettings.SPY_CHAT_FORMAT);
         final boolean logChat = settingsManager.getProperty(GuildSettings.LOG_ALLY_CHAT);
 
-        guild.sendMessage(chatGenerator(guild, player, chatFormat, message));
+        final String formattedGuildMessage = chatGenerator(guild, player, chatFormat, message);
+        guild.sendMessage(formattedGuildMessage);
 
         for (final UUID ally : guild.getAllies()) {
             final Guild alliedGuild = getGuild(ally);
-            alliedGuild.sendMessage(chatGenerator(guild, player, chatFormat, message));
+            alliedGuild.sendMessage(formattedGuildMessage);
         }
 
+        final String formattedSpyMessage = chatGenerator(guild, player, spyFormat, message);
         for (final Player spy : spies) {
-            spy.sendMessage(chatGenerator(guild, player, spyFormat, message));
+            spy.sendMessage(formattedSpyMessage);
         }
 
         if (logChat) {
-            LoggingUtils.info(chatGenerator(guild, player, spyFormat, message));
+            LoggingUtils.info(formattedSpyMessage);
         }
     }
 
