@@ -1,0 +1,22 @@
+# java=11.0.32.1, database=MariaDB 11.4.14-MariaDB-ubu2404, records=500, warmups=5, measurements=10
+backend,method,iteration,records,elapsed_ns,rows_per_second
+mariadb,per-record-exists-write,0,500,446208895,1120.5513955520767
+mariadb,prepared-batch-upsert,0,500,344723887,1450.4361863383142
+mariadb,prepared-batch-upsert,1,500,309358828,1616.2461024063616
+mariadb,per-record-exists-write,1,500,670780621,745.4001865089659
+mariadb,per-record-exists-write,2,500,480335571,1040.9389397480204
+mariadb,prepared-batch-upsert,2,500,311457556,1605.3551771914629
+mariadb,prepared-batch-upsert,3,500,327081330,1528.6717832534189
+mariadb,per-record-exists-write,3,500,479136723,1043.5434730808558
+mariadb,per-record-exists-write,4,500,500153766,999.6925625468548
+mariadb,prepared-batch-upsert,4,500,303622112,1646.783881142359
+mariadb,prepared-batch-upsert,5,500,317824419,1573.195670657389
+mariadb,per-record-exists-write,5,500,483674190,1033.7537340993945
+mariadb,per-record-exists-write,6,500,470425347,1062.8678985701
+mariadb,prepared-batch-upsert,6,500,328834951,1520.519636004264
+mariadb,prepared-batch-upsert,7,500,325809029,1534.6413251180954
+mariadb,per-record-exists-write,7,500,519084805,963.2337436654498
+mariadb,per-record-exists-write,8,500,552975378,904.1993909537144
+mariadb,prepared-batch-upsert,8,500,330887328,1511.088390789024
+mariadb,prepared-batch-upsert,9,500,326065013,1533.4365235929192
+mariadb,per-record-exists-write,9,500,498211830,1003.5891761141039

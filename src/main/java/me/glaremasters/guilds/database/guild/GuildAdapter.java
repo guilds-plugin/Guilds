@@ -76,17 +76,12 @@ public class GuildAdapter {
      */
     public void saveGuilds(@NotNull Collection<Guild> guilds) throws IOException {
         if (adapter.getBackend() != DatabaseBackend.JSON) {
-            Map<String, String> records = new LinkedHashMap<>();
-            for (Guild guild : guilds) {
-                records.put(guild.getId().toString(), Guilds.getGson().toJson(guild, Guild.class));
-            }
-            try {
-                SqlJsonBatchWriter.upsert(adapter.getDatabaseManager().getJdbi(), adapter.getBackend(),
-                        sqlTablePrefix, "guild", records);
-                return;
-            } catch (RuntimeException batchFailure) {
-                LoggingUtils.warn("Guild batch save failed; retrying records individually.", batchFailure);
-            }
+            Map<String, String> records = SqlJsonBatchWriter.serialize(guilds,
+                    guild -> guild.getId().toString(), guild -> Guilds.getGson().toJson(guild, Guild.class), "guild");
+            int failed = SqlJsonBatchWriter.upsert(adapter.getDatabaseManager().getJdbi(), adapter.getBackend(),
+                    sqlTablePrefix, "guild", records);
+            if (failed > 0) LoggingUtils.severe(failed + " of " + guilds.size() + " guilds failed to save.");
+            return;
         }
 
         int failed = 0;
@@ -107,6 +102,12 @@ public class GuildAdapter {
 
     /** Persists an immutable set of already serialized guild records. */
     public void saveGuildRecords(@NotNull Map<String, String> records) throws IOException {
+        if (adapter.getBackend() != DatabaseBackend.JSON) {
+            int failed = SqlJsonBatchWriter.upsert(adapter.getDatabaseManager().getJdbi(), adapter.getBackend(),
+                    sqlTablePrefix, "guild", records);
+            if (failed > 0) throw new IOException(failed + " guild records failed to save");
+            return;
+        }
         IOException failure = null;
         for (Map.Entry<String, String> record : records.entrySet()) {
             try {

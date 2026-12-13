@@ -68,17 +68,13 @@ public class ChallengeAdapter {
     */
    public void saveChallenges(@NotNull Set<GuildChallenge> challenges) throws IOException {
        if (adapter.getBackend() != DatabaseBackend.JSON) {
-           Map<String, String> records = new LinkedHashMap<>();
-           for (GuildChallenge challenge : challenges) {
-               records.put(challenge.getId().toString(), Guilds.getGson().toJson(challenge, GuildChallenge.class));
-           }
-           try {
-               SqlJsonBatchWriter.upsert(adapter.getDatabaseManager().getJdbi(), adapter.getBackend(),
-                       sqlTablePrefix, "challenge", records);
-               return;
-           } catch (RuntimeException batchFailure) {
-               LoggingUtils.warn("Challenge batch save failed; retrying records individually.", batchFailure);
-           }
+           Map<String, String> records = SqlJsonBatchWriter.serialize(challenges,
+                   challenge -> challenge.getId().toString(),
+                   challenge -> Guilds.getGson().toJson(challenge, GuildChallenge.class), "challenge");
+           int failed = SqlJsonBatchWriter.upsert(adapter.getDatabaseManager().getJdbi(), adapter.getBackend(),
+                   sqlTablePrefix, "challenge", records);
+           if (failed > 0) LoggingUtils.severe(failed + " of " + challenges.size() + " challenges failed to save.");
+           return;
        }
 
        int failed = 0;
@@ -101,6 +97,12 @@ public class ChallengeAdapter {
 
    /** Persists immutable serialized records without reading live challenge objects. */
    public void saveChallengeRecords(@NotNull Map<String, String> records) throws IOException {
+       if (adapter.getBackend() != DatabaseBackend.JSON) {
+           int failed = SqlJsonBatchWriter.upsert(adapter.getDatabaseManager().getJdbi(), adapter.getBackend(),
+                   sqlTablePrefix, "challenge", records);
+           if (failed > 0) throw new IOException(failed + " challenge records failed to save");
+           return;
+       }
        IOException failure = null;
        for (Map.Entry<String, String> record : records.entrySet()) {
            try {

@@ -6,6 +6,9 @@ import org.junit.jupiter.api.io.TempDir;
 
 import java.nio.file.Path;
 import java.util.LinkedHashMap;
+import java.util.Arrays;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -43,5 +46,39 @@ class SqlJsonBatchWriterTest {
                 .mapTo(Long.class).one()));
         assertEquals("{\"name\":\"updated\"}", jdbi.withHandle(handle -> handle.createQuery(
                 "SELECT data FROM guild WHERE id = 'guild-one'").mapTo(String.class).one()));
+    }
+
+    @Test
+    void serializationFailureDoesNotDiscardLaterRecords() {
+        List<String> values = Arrays.asList("first", "bad", "last");
+        Map<String, String> records = SqlJsonBatchWriter.serialize(values, value -> value, value -> {
+            if ("bad".equals(value)) throw new IllegalArgumentException("malformed record");
+            return "{\"name\":\"" + value + "\"}";
+        }, "test");
+
+        assertEquals(Arrays.asList("first", "last"), new ArrayList<>(records.keySet()));
+    }
+
+    @Test
+    void sqlitePartialBatchFailureRetriesEachRecordAndContinues() {
+        Jdbi jdbi = Jdbi.create("jdbc:sqlite:" + tempDir.resolve("partial.db"));
+        jdbi.useHandle(handle -> {
+            handle.execute("CREATE TABLE guild (id VARCHAR(36) PRIMARY KEY, data JSON NOT NULL)");
+            handle.execute("CREATE TRIGGER reject_bad BEFORE INSERT ON guild WHEN NEW.id = 'bad' BEGIN "
+                    + "SELECT RAISE(ABORT, 'blocked'); END");
+        });
+        Map<String, String> records = new LinkedHashMap<>();
+        records.put("first", "{\"name\":\"first\"}");
+        records.put("bad", "{\"name\":\"bad\"}");
+        records.put("last", "{\"name\":\"last\"}");
+
+        assertEquals(1, SqlJsonBatchWriter.upsert(jdbi, DatabaseBackend.SQLITE, "", "guild", records));
+        assertEquals(Long.valueOf(2), jdbi.withHandle(handle -> handle.createQuery("SELECT count(*) FROM guild")
+                .mapTo(Long.class).one()));
+
+        jdbi.useHandle(handle -> handle.execute("DROP TRIGGER reject_bad"));
+        assertEquals(0, SqlJsonBatchWriter.upsert(jdbi, DatabaseBackend.SQLITE, "", "guild", records));
+        assertEquals(Long.valueOf(3), jdbi.withHandle(handle -> handle.createQuery("SELECT count(*) FROM guild")
+                .mapTo(Long.class).one()));
     }
 }

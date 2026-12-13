@@ -2,7 +2,11 @@ package me.glaremasters.guilds.database;
 
 import org.jdbi.v3.core.Jdbi;
 import org.jdbi.v3.core.statement.PreparedBatch;
+import me.glaremasters.guilds.utils.LoggingUtils;
 
+import java.util.LinkedHashMap;
+import java.util.Collection;
+import java.util.function.Function;
 import java.util.Map;
 
 /** Writes JSON records with one dialect-specific upsert batch. */
@@ -12,9 +16,30 @@ public final class SqlJsonBatchWriter {
         throw new UnsupportedOperationException("This is a utility class and cannot be instantiated");
     }
 
-    public static void upsert(Jdbi jdbi, DatabaseBackend backend, String prefix, String table,
+    public static <T> Map<String, String> serialize(Collection<T> values, Function<T, String> id,
+                                                     Function<T, String> json, String recordType) {
+        Map<String, String> records = new LinkedHashMap<>();
+        int failed = 0;
+        for (T value : values) {
+            String recordId = null;
+            try {
+                recordId = id.apply(value);
+                records.put(recordId, json.apply(value));
+            } catch (RuntimeException e) {
+                failed++;
+                LoggingUtils.warn("Failed to serialize " + recordType + " record " + recordId
+                        + "; the remaining records are still being saved.", e);
+            }
+        }
+        if (failed > 0) {
+            LoggingUtils.severe(failed + " " + recordType + " record(s) failed to serialize.");
+        }
+        return records;
+    }
+
+    public static int upsert(Jdbi jdbi, DatabaseBackend backend, String prefix, String table,
                               Map<String, String> records) {
-        if (records.isEmpty()) return;
+        if (records.isEmpty()) return 0;
 
         final String statement;
         if (backend == DatabaseBackend.MYSQL || backend == DatabaseBackend.MARIADB) {
@@ -27,10 +52,29 @@ public final class SqlJsonBatchWriter {
             throw new IllegalArgumentException("SQL JSON upsert does not support backend " + backend);
         }
 
-        jdbi.useHandle(handle -> {
-            PreparedBatch batch = handle.prepareBatch(statement);
-            records.forEach((id, data) -> batch.bind("id", id).bind("data", data).add());
-            batch.execute();
-        });
+        try {
+            jdbi.useHandle(handle -> {
+                PreparedBatch batch = handle.prepareBatch(statement);
+                records.forEach((id, data) -> batch.bind("id", id).bind("data", data).add());
+                batch.execute();
+            });
+            return 0;
+        } catch (RuntimeException batchFailure) {
+            LoggingUtils.warn(table + " batch save failed; retrying records individually.", batchFailure);
+        }
+
+        int failed = 0;
+        for (Map.Entry<String, String> record : records.entrySet()) {
+            try {
+                jdbi.useHandle(handle -> handle.createUpdate(statement)
+                        .bind("id", record.getKey()).bind("data", record.getValue()).execute());
+            } catch (RuntimeException e) {
+                failed++;
+                LoggingUtils.warn("Failed to save " + table + " record " + record.getKey()
+                        + "; the remaining records are still being saved.", e);
+            }
+        }
+        if (failed > 0) LoggingUtils.severe(failed + " " + table + " record(s) failed to save.");
+        return failed;
     }
 }

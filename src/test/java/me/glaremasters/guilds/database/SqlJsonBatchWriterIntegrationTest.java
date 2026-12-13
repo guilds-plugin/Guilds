@@ -29,7 +29,7 @@ class SqlJsonBatchWriterIntegrationTest {
         String table = "guilds_upsert_test";
         jdbi.useHandle(handle -> {
             handle.execute("DROP TABLE IF EXISTS " + table);
-            handle.execute("CREATE TABLE " + table + " (id VARCHAR(36) PRIMARY KEY, data JSON NOT NULL)");
+            handle.execute("CREATE TABLE " + table + " (id VARCHAR(36) PRIMARY KEY, data JSON NOT NULL, CHECK (id <> 'guild-bad'))");
         });
 
         try {
@@ -46,6 +46,18 @@ class SqlJsonBatchWriterIntegrationTest {
             assertEquals("updated", jdbi.withHandle(handle -> handle.createQuery(
                     "SELECT JSON_UNQUOTE(JSON_EXTRACT(data, '$.name')) FROM " + table
                             + " WHERE id = 'guild-one'").mapTo(String.class).one()));
+
+            Map<String, String> partial = new LinkedHashMap<>();
+            partial.put("guild-before", "{\"name\":\"before\"}");
+            partial.put("guild-bad", "{\"name\":\"bad\"}");
+            partial.put("guild-after", "{\"name\":\"after\"}");
+            assertEquals(1, SqlJsonBatchWriter.upsert(jdbi, backend, "", table, partial));
+            assertEquals(Long.valueOf(4), jdbi.withHandle(handle -> handle.createQuery("SELECT count(*) FROM " + table)
+                    .mapTo(Long.class).one()));
+            partial.remove("guild-bad");
+            assertEquals(0, SqlJsonBatchWriter.upsert(jdbi, backend, "", table, partial));
+            assertEquals(Long.valueOf(4), jdbi.withHandle(handle -> handle.createQuery("SELECT count(*) FROM " + table)
+                    .mapTo(Long.class).one()));
         } finally {
             jdbi.useHandle(handle -> {
                 handle.execute("DROP TABLE IF EXISTS " + table);
