@@ -40,6 +40,13 @@ public final class OrderedPersistenceWriter implements AutoCloseable {
         return future;
     }
 
+    /** Returns false when a migration or shutdown has paused submissions. */
+    public synchronized boolean trySubmit(Runnable work) {
+        if (!accepting) return false;
+        submit(work);
+        return true;
+    }
+
     public synchronized Future<?> submit(PersistenceSnapshot snapshot, DatabaseAdapter adapter,
             boolean includeCooldowns) {
         return submit(() -> {

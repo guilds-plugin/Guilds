@@ -119,6 +119,18 @@ class OrderedPersistenceWriterTest {
         assertThrows(IllegalStateException.class, () -> writer.submit(() -> {}));
     }
 
+    @Test
+    void trySubmitReportsMigrationPauseWithoutThrowing() throws Exception {
+        OrderedPersistenceWriter writer = new OrderedPersistenceWriter();
+        writer.pauseAndDrain();
+
+        assertFalse(writer.trySubmit(() -> {}));
+
+        writer.resume();
+        assertTrue(writer.trySubmit(() -> {}));
+        writer.shutdown();
+    }
+
     private static void await(CountDownLatch latch) {
         try {
             if (!latch.await(5, TimeUnit.SECONDS)) throw new AssertionError("Timed out waiting for latch");

@@ -98,16 +98,21 @@ internal class CommandConsole : BaseCommand() {
                         guilds.completeMigration(target, snapshot.get())
                         migrationBegun.set(false)
                         completed.set(true)
-                    } catch (ex: IllegalArgumentException) {
-                        target?.close()
-                        failure.set(ex)
-                        if (migrationBegun.compareAndSet(true, false)) guilds.abortMigration()
                     } catch (ex: Exception) {
-                        target?.close()
                         failure.set(ex)
-                        if (migrationBegun.compareAndSet(true, false)) guilds.abortMigration()
+                    } finally {
+                        if (migrationBegun.compareAndSet(true, false)) {
+                            try {
+                                target?.close()
+                            } catch (closeFailure: RuntimeException) {
+                                LoggingUtils.warn("The temporary storage connection could not be closed after migration failure.", closeFailure)
+                            } finally {
+                                guilds.abortMigration()
+                            }
+                        }
                     }
                 }.sync {
+                    guilds.flushDeferredSnapshot()
                     if (completed.get()) {
                         guilds.commandManager.getCommandIssuer(issuer.getIssuer())
                             .sendInfo(Messages.MIGRATE__COMPLETE, "{amount}", guildHandler.guildsSize.toString())
