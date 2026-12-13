@@ -82,11 +82,9 @@ class SqlAdapterFailureIntegrationTest {
             arenaAdapter.createContainer();
             challengeAdapter.createContainer();
             jdbi.useHandle(handle -> {
-                String name = backend == DatabaseBackend.SQLITE ? "json_extract" : "JSON_UNQUOTE(JSON_EXTRACT";
-                String close = backend == DatabaseBackend.SQLITE ? "" : "))";
-                String guildCheck = name + "(data, '$.name')" + close + " <> 'bad'";
-                String arenaCheck = name + "(data, '$.name')" + close + " <> 'bad'";
-                String challengeCheck = name + "(data, '$.arena.name')" + close + " <> 'bad'";
+                String guildCheck = jsonStringValue(backend, "$.name") + " <> 'bad'";
+                String arenaCheck = jsonStringValue(backend, "$.name") + " <> 'bad'";
+                String challengeCheck = jsonStringValue(backend, "$.arena.name") + " <> 'bad'";
                 handle.execute("DROP TABLE IF EXISTS " + guildTable);
                 handle.execute("DROP TABLE IF EXISTS " + arenaTable);
                 handle.execute("DROP TABLE IF EXISTS " + challengeTable);
@@ -140,6 +138,11 @@ class SqlAdapterFailureIntegrationTest {
     private static long rowCount(Jdbi jdbi, String table) {
         return jdbi.withHandle(handle -> handle.createQuery("SELECT count(*) FROM " + table)
                 .mapTo(Long.class).one()).longValue();
+    }
+
+    private static String jsonStringValue(DatabaseBackend backend, String path) {
+        if (backend == DatabaseBackend.SQLITE) return "json_extract(data, '" + path + "')";
+        return "JSON_UNQUOTE(JSON_EXTRACT(data, '" + path + "'))";
     }
 
     private static Guild guild(String name) {
