@@ -13,7 +13,6 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
 
@@ -33,9 +32,7 @@ public class ArenaJsonProvider implements ArenaProvider {
 
     @Override
     public boolean arenaExists(@Nullable String tablePrefix, @NotNull String id) throws IOException {
-        return Arrays.stream(Objects.requireNonNull(dataFolder.listFiles()))
-                .map(f -> com.google.common.io.Files.getNameWithoutExtension(f.getName()))
-                .anyMatch(n -> n.equals(id));
+        return JsonFileUtils.findDataFile(dataFolder, id) != null;
     }
 
     @Override
@@ -69,10 +66,7 @@ public class ArenaJsonProvider implements ArenaProvider {
 
     @Override
     public Arena getArena(@Nullable String tablePrefix, @NotNull String id) throws IOException {
-        File data = Arrays.stream(Objects.requireNonNull(dataFolder.listFiles()))
-                .filter(f -> com.google.common.io.Files.getNameWithoutExtension(f.getName()).equals(id))
-                .findFirst()
-                .orElse(null);
+        File data = JsonFileUtils.findDataFile(dataFolder, id);
 
         if (data == null) return null;
 
