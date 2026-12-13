@@ -79,6 +79,11 @@ public class GuildHandler {
         }
     }
 
+    GuildHandler(SettingsManager settingsManager) {
+        this.guildsPlugin = null;
+        this.settingsManager = settingsManager;
+    }
+
     /**
      * Loads all guilds from the database and sets the necessary data for each guild and member.
      *
@@ -1212,18 +1217,14 @@ public class GuildHandler {
         final String spyFormat = settingsManager.getProperty(GuildSettings.SPY_CHAT_FORMAT);
         final boolean logChat = settingsManager.getProperty(GuildSettings.LOG_GUILD_CHAT);
 
-        final String formattedGuildMessage = chatGenerator(guild, player, chatFormat, message);
-        guild.sendMessage(formattedGuildMessage);
+        guild.sendMessage(chatGenerator(guild, player, chatFormat, message));
+        if (spies.isEmpty() && !logChat) return;
 
         final String formattedSpyMessage = chatGenerator(guild, player, spyFormat, message);
-
         for (final Player spy : spies) {
             spy.sendMessage(formattedSpyMessage);
         }
-
-        if (logChat) {
-            LoggingUtils.info(formattedSpyMessage);
-        }
+        if (logChat) LoggingUtils.info(formattedSpyMessage);
     }
 
     /**
@@ -1240,22 +1241,19 @@ public class GuildHandler {
         final String spyFormat = settingsManager.getProperty(GuildSettings.SPY_CHAT_FORMAT);
         final boolean logChat = settingsManager.getProperty(GuildSettings.LOG_ALLY_CHAT);
 
-        final String formattedGuildMessage = chatGenerator(guild, player, chatFormat, message);
-        guild.sendMessage(formattedGuildMessage);
-
+        final String formattedChatMessage = chatGenerator(guild, player, chatFormat, message);
+        guild.sendMessage(formattedChatMessage);
         for (final UUID ally : guild.getAllies()) {
             final Guild alliedGuild = getGuild(ally);
-            alliedGuild.sendMessage(formattedGuildMessage);
+            alliedGuild.sendMessage(formattedChatMessage);
         }
+        if (spies.isEmpty() && !logChat) return;
 
         final String formattedSpyMessage = chatGenerator(guild, player, spyFormat, message);
         for (final Player spy : spies) {
             spy.sendMessage(formattedSpyMessage);
         }
-
-        if (logChat) {
-            LoggingUtils.info(formattedSpyMessage);
-        }
+        if (logChat) LoggingUtils.info(formattedSpyMessage);
     }
 
     /**
@@ -1267,19 +1265,11 @@ public class GuildHandler {
      * @param content the content of the chat
      * @return processes  chat message
      */
-    private String chatGenerator(final Guild guild, final Player player, final String format, final String content) {
+    String chatGenerator(final Guild guild, final Player player, final String format, final String content) {
         final GuildRole playerRole = getGuildRole(guild.getMember(player.getUniqueId()).getRole().getLevel());
-        String original = StringUtils.color(format
-                .replace("{role}", playerRole.getName())
-                .replace("{player}", player.getName())
-                .replace("{display-name}", player.getDisplayName())
-                .replace("{message}", content)
-                .replace("{guild}", guild.getName()));
-
-        if (hasPapi()) {
-            original = me.clip.placeholderapi.PlaceholderAPI.setPlaceholders(player, original);
-        }
-        return original;
+        return GuildChatFormatter.format(format, playerRole.getName(), player.getName(), player.getDisplayName(),
+                guild.getName(), content,
+                hasPapi() ? original -> me.clip.placeholderapi.PlaceholderAPI.setPlaceholders(player, original) : null);
     }
 
     /**
