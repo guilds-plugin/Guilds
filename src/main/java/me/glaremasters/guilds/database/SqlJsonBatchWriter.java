@@ -18,6 +18,11 @@ public final class SqlJsonBatchWriter {
 
     public static <T> Map<String, String> serialize(Collection<T> values, Function<T, String> id,
                                                      Function<T, String> json, String recordType) {
+        return serializeResult(values, id, json, recordType).getRecords();
+    }
+
+    public static <T> SerializationResult serializeResult(Collection<T> values, Function<T, String> id,
+                                                            Function<T, String> json, String recordType) {
         Map<String, String> records = new LinkedHashMap<>();
         int failed = 0;
         for (T value : values) {
@@ -34,7 +39,20 @@ public final class SqlJsonBatchWriter {
         if (failed > 0) {
             LoggingUtils.severe(failed + " " + recordType + " record(s) failed to serialize.");
         }
-        return records;
+        return new SerializationResult(records, failed);
+    }
+
+    public static final class SerializationResult {
+        private final Map<String, String> records;
+        private final int failed;
+
+        private SerializationResult(Map<String, String> records, int failed) {
+            this.records = records;
+            this.failed = failed;
+        }
+
+        public Map<String, String> getRecords() { return records; }
+        public int getFailed() { return failed; }
     }
 
     public static int upsert(Jdbi jdbi, DatabaseBackend backend, String prefix, String table,

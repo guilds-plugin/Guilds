@@ -51,12 +51,13 @@ class SqlJsonBatchWriterTest {
     @Test
     void serializationFailureDoesNotDiscardLaterRecords() {
         List<String> values = Arrays.asList("first", "bad", "last");
-        Map<String, String> records = SqlJsonBatchWriter.serialize(values, value -> value, value -> {
+        SqlJsonBatchWriter.SerializationResult result = SqlJsonBatchWriter.serializeResult(values, value -> value, value -> {
             if ("bad".equals(value)) throw new IllegalArgumentException("malformed record");
             return "{\"name\":\"" + value + "\"}";
         }, "test");
 
-        assertEquals(Arrays.asList("first", "last"), new ArrayList<>(records.keySet()));
+        assertEquals(Arrays.asList("first", "last"), new ArrayList<>(result.getRecords().keySet()));
+        assertEquals(1, result.getFailed());
     }
 
     @Test

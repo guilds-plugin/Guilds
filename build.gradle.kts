@@ -117,6 +117,7 @@ dependencies {
     testImplementation(platform(libs.junit.bom))
     testImplementation(libs.junit.jupiter)
     testImplementation(libs.mockito.core)
+    testImplementation(libs.hikaricp)
     testImplementation(libs.jdbi.core)
     testImplementation(libs.jdbi.sqlobject)
     testImplementation(libs.sqlite.jdbc)

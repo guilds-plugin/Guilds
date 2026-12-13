@@ -55,25 +55,24 @@ public class ChallengeAdapter {
    }
 
    /**
-    * Saves every challenge, one record at a time.
+    * Saves every challenge.
     *
     * <p>A record that fails to save is logged with its id and the cause, then the batch carries on.
     * Previously the first failure propagated out of the loop and every challenge after it was never
-    * written. Summarised at the end rather than rethrown, since rethrowing is what abandoned the
-    * rest of the batch.
+    * written. SQL backends throw an {@link IOException} after attempting all valid records if any
+    * serialization or individual write failed. JSON retains its best-effort logging behavior.
     *
     * @param challenges the challenges to save
-    * @throws IOException retained for source compatibility; a single failed record no longer aborts
-    *         the batch
+    * @throws IOException if any SQL record could not be serialized or written
     */
    public void saveChallenges(@NotNull Set<GuildChallenge> challenges) throws IOException {
        if (adapter.getBackend() != DatabaseBackend.JSON) {
-           Map<String, String> records = SqlJsonBatchWriter.serialize(challenges,
+           SqlJsonBatchWriter.SerializationResult serialized = SqlJsonBatchWriter.serializeResult(challenges,
                    challenge -> challenge.getId().toString(),
                    challenge -> Guilds.getGson().toJson(challenge, GuildChallenge.class), "challenge");
-           int failed = SqlJsonBatchWriter.upsert(adapter.getDatabaseManager().getJdbi(), adapter.getBackend(),
-                   sqlTablePrefix, "challenge", records);
-           if (failed > 0) LoggingUtils.severe(failed + " of " + challenges.size() + " challenges failed to save.");
+           int failed = serialized.getFailed() + SqlJsonBatchWriter.upsert(adapter.getDatabaseManager().getJdbi(), adapter.getBackend(),
+                   sqlTablePrefix, "challenge", serialized.getRecords());
+           if (failed > 0) throw new IOException(failed + " of " + challenges.size() + " challenges failed to save");
            return;
        }
 
@@ -124,8 +123,8 @@ public class ChallengeAdapter {
        if (adapter.getBackend() != DatabaseBackend.JSON) {
            Map<String, String> record = new LinkedHashMap<>();
            record.put(challenge.getId().toString(), Guilds.getGson().toJson(challenge, GuildChallenge.class));
-           SqlJsonBatchWriter.upsert(adapter.getDatabaseManager().getJdbi(), adapter.getBackend(),
-                   sqlTablePrefix, "challenge", record);
+           if (SqlJsonBatchWriter.upsert(adapter.getDatabaseManager().getJdbi(), adapter.getBackend(),
+                   sqlTablePrefix, "challenge", record) > 0) throw new IOException("Failed to save challenge " + challenge.getId());
            return;
        }
 

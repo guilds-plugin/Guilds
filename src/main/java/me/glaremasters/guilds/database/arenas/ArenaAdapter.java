@@ -104,11 +104,11 @@ public class ArenaAdapter {
             for (Arena arena : arenas) {
                 savedIds.add(arena.getId().toString());
             }
-            Map<String, String> records = SqlJsonBatchWriter.serialize(arenas,
+            SqlJsonBatchWriter.SerializationResult serialized = SqlJsonBatchWriter.serializeResult(arenas,
                     arena -> arena.getId().toString(), arena -> Guilds.getGson().toJson(arena, Arena.class), "arena");
-            failed += arenas.size() - records.size();
+            failed += serialized.getFailed();
             failed += SqlJsonBatchWriter.upsert(adapter.getDatabaseManager().getJdbi(), adapter.getBackend(),
-                    sqlTablePrefix, "arena", records);
+                    sqlTablePrefix, "arena", serialized.getRecords());
         } else {
             for (Arena arena : arenas) {
                 try {
@@ -132,22 +132,11 @@ public class ArenaAdapter {
 
         if (failed > 0) {
             LoggingUtils.severe(failed + " of " + arenas.size() + " arenas failed to save. See the warnings above.");
-        }
-
-    }
-
-    private int saveArenasIndividually(Collection<Arena> arenas) {
-        int failed = 0;
-        for (Arena arena : arenas) {
-            try {
-                saveArena(arena);
-            } catch (IOException | RuntimeException e) {
-                failed++;
-                LoggingUtils.warn("Failed to save arena " + arena.getId()
-                        + "; the other arenas are still being saved.", e);
+            if (adapter.getBackend() != DatabaseBackend.JSON) {
+                throw new IOException(failed + " of " + arenas.size() + " arenas failed to save");
             }
         }
-        return failed;
+
     }
 
     /** Persists an immutable, pre-serialized arena snapshot and removes stale stored arenas. */
@@ -209,8 +198,8 @@ public class ArenaAdapter {
         if (adapter.getBackend() != DatabaseBackend.JSON) {
             Map<String, String> record = new LinkedHashMap<>();
             record.put(arena.getId().toString(), Guilds.getGson().toJson(arena, Arena.class));
-            SqlJsonBatchWriter.upsert(adapter.getDatabaseManager().getJdbi(), adapter.getBackend(),
-                    sqlTablePrefix, "arena", record);
+            if (SqlJsonBatchWriter.upsert(adapter.getDatabaseManager().getJdbi(), adapter.getBackend(),
+                    sqlTablePrefix, "arena", record) > 0) throw new IOException("Failed to save arena " + arena.getId());
             return;
         }
 
