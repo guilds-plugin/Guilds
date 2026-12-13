@@ -11,6 +11,7 @@ import org.jetbrains.annotations.NotNull;
 import java.io.File;
 import java.io.IOException;
 import java.util.Set;
+import java.util.Map;
 
 public class ChallengeAdapter {
     private final ChallengeProvider provider;
@@ -78,6 +79,25 @@ public class ChallengeAdapter {
            LoggingUtils.severe(failed + " of " + challenges.size()
                    + " challenges failed to save. See the warnings above.");
        }
+   }
+
+   /** Persists immutable serialized records without reading live challenge objects. */
+   public void saveChallengeRecords(@NotNull Map<String, String> records) throws IOException {
+       IOException failure = null;
+       for (Map.Entry<String, String> record : records.entrySet()) {
+           try {
+               if (provider.challengeExists(sqlTablePrefix, record.getKey())) {
+                   provider.updateChallenge(sqlTablePrefix, record.getKey(), record.getValue());
+               } else {
+                   provider.createChallenge(sqlTablePrefix, record.getKey(), record.getValue());
+               }
+           } catch (IOException | RuntimeException e) {
+               IOException next = new IOException("Failed to save challenge " + record.getKey(), e);
+               if (failure == null) failure = next;
+               else failure.addSuppressed(next);
+           }
+       }
+       if (failure != null) throw failure;
    }
 
    public void saveChallenge(@NotNull GuildChallenge challenge) throws IOException {

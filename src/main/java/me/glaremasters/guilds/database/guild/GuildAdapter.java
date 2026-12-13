@@ -11,6 +11,7 @@ import org.jetbrains.annotations.NotNull;
 import java.io.File;
 import java.io.IOException;
 import java.util.Collection;
+import java.util.Map;
 import java.util.List;
 
 public class GuildAdapter {
@@ -86,6 +87,23 @@ public class GuildAdapter {
         }
     }
 
+    /** Persists an immutable set of already serialized guild records. */
+    public void saveGuildRecords(@NotNull Map<String, String> records) throws IOException {
+        IOException failure = null;
+        for (Map.Entry<String, String> record : records.entrySet()) {
+            try {
+                if (provider.guildExists(sqlTablePrefix, record.getKey())) {
+                    provider.updateGuild(sqlTablePrefix, record.getKey(), record.getValue());
+                } else {
+                    provider.createGuild(sqlTablePrefix, record.getKey(), record.getValue());
+                }
+            } catch (IOException | RuntimeException e) {
+                failure = appendFailure(failure, "Failed to save guild " + record.getKey(), e);
+            }
+        }
+        if (failure != null) throw failure;
+    }
+
     public void saveGuild(@NotNull Guild guild) throws IOException {
         if (!guildExists(guild.getId().toString())) {
             createGuild(guild);
@@ -104,5 +122,12 @@ public class GuildAdapter {
 
     public void deleteGuild(@NotNull String id) throws IOException {
         provider.deleteGuild(sqlTablePrefix, id);
+    }
+
+    private static IOException appendFailure(IOException failure, String message, Exception cause) {
+        IOException next = new IOException(message, cause);
+        if (failure == null) return next;
+        failure.addSuppressed(next);
+        return failure;
     }
 }

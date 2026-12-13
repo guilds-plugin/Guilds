@@ -4,7 +4,8 @@ import ch.jalu.configme.SettingsManager
 import co.aikar.commands.BaseCommand
 import co.aikar.commands.CommandIssuer
 import co.aikar.commands.annotation.*
-import java.io.IOException
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicReference
 import me.glaremasters.guilds.Guilds
 import me.glaremasters.guilds.actions.ActionHandler
 import me.glaremasters.guilds.actions.ConfirmAction
@@ -12,12 +13,15 @@ import me.glaremasters.guilds.arena.ArenaHandler
 import me.glaremasters.guilds.challenges.ChallengeHandler
 import me.glaremasters.guilds.cooldowns.CooldownHandler
 import me.glaremasters.guilds.database.DatabaseBackend
+import me.glaremasters.guilds.database.DatabaseAdapter
+import me.glaremasters.guilds.database.PersistenceSnapshot
 import me.glaremasters.guilds.exceptions.ExpectationNotMet
 import me.glaremasters.guilds.guild.GuildHandler
 import me.glaremasters.guilds.messages.Messages
 import me.glaremasters.guilds.utils.BackupUtils
 import me.glaremasters.guilds.utils.ClaimUtils
 import me.glaremasters.guilds.utils.Constants
+import me.glaremasters.guilds.utils.LoggingUtils
 import org.codemc.worldguardwrapper.WorldGuardWrapper
 
 @CommandAlias("%guilds")
@@ -73,34 +77,55 @@ internal class CommandConsole : BaseCommand() {
         actionHandler.addAction(issuer.getIssuer(), object : ConfirmAction {
             override fun accept() {
                 val resolvedBackend = DatabaseBackend.getByBackendName(toBackend) ?: throw ExpectationNotMet(Messages.MIGRATE__INVALID_BACKEND)
-                Guilds.newChain<Any>().async {
+                val snapshot = AtomicReference<PersistenceSnapshot>()
+                val completed = AtomicBoolean(false)
+                val migrationBegun = AtomicBoolean(false)
+                val failure = AtomicReference<Throwable>()
+                Guilds.newChain<Any>().sync {
                     try {
-                        guildHandler.isMigrating = true
-                        val resolvedAdapter = guilds.database.cloneWith(resolvedBackend)
-                        if (!resolvedAdapter.isConnected) {
-                            guildHandler.isMigrating = false
-                            throw ExpectationNotMet(Messages.MIGRATE__CONNECTION_FAILED)
+                        snapshot.set(guilds.beginMigrationSnapshot())
+                        migrationBegun.set(true)
+                    } catch (ex: Exception) {
+                        failure.set(ex)
+                    }
+                }.async {
+                    if (failure.get() != null) return@async
+                    var target: DatabaseAdapter? = null
+                    try {
+                        target = guilds.database.cloneWith(resolvedBackend)
+                        if (!target.isConnected) throw ExpectationNotMet(Messages.MIGRATE__CONNECTION_FAILED)
+                        snapshot.get().writeTo(target, true)
+                        guilds.completeMigration(target, snapshot.get())
+                        migrationBegun.set(false)
+                        completed.set(true)
+                    } catch (ex: Exception) {
+                        failure.set(ex)
+                    } finally {
+                        if (migrationBegun.compareAndSet(true, false)) {
+                            try {
+                                target?.close()
+                            } catch (closeFailure: RuntimeException) {
+                                LoggingUtils.warn("The temporary storage connection could not be closed after migration failure.", closeFailure)
+                            } finally {
+                                guilds.abortMigration()
+                            }
                         }
-
-                        resolvedAdapter.guildAdapter.saveGuilds(guildHandler.guilds.values)
-                        resolvedAdapter.arenaAdapter.saveArenas(arenaHandler.getArenas())
-                        resolvedAdapter.cooldownAdapter.saveCooldowns(cooldownHandler.cooldowns.values)
-                        resolvedAdapter.challengeAdapter.saveChallenges(challengeHandler.challenges)
-
-                        val old = guilds.database
-                        guilds.database = resolvedAdapter
-                        old.close()
-
-                        guildHandler.isMigrating = false
-                    } catch (ex: IllegalArgumentException) {
-                        guildHandler.isMigrating = false
-                        throw ExpectationNotMet(Messages.MIGRATE__SAME_BACKEND)
-                    } catch (ex: IOException) {
-                        guildHandler.isMigrating = false
-                        ex.printStackTrace()
                     }
                 }.sync {
-                    guilds.commandManager.getCommandIssuer(issuer.getIssuer()).sendInfo(Messages.MIGRATE__COMPLETE, "{amount}", guildHandler.guildsSize.toString())
+                    guilds.flushDeferredSnapshot()
+                    if (completed.get()) {
+                        guilds.commandManager.getCommandIssuer(issuer.getIssuer())
+                            .sendInfo(Messages.MIGRATE__COMPLETE, "{amount}", guildHandler.guildsSize.toString())
+                    } else {
+                        if (migrationBegun.compareAndSet(true, false)) guilds.abortMigration()
+                        LoggingUtils.severe("Guild data migration failed; the existing backend remains active.", failure.get())
+                        val message = if (failure.get() is IllegalArgumentException) {
+                            Messages.MIGRATE__SAME_BACKEND
+                        } else {
+                            Messages.MIGRATE__CONNECTION_FAILED
+                        }
+                        guilds.commandManager.getCommandIssuer(issuer.getIssuer()).sendInfo(message)
+                    }
                     actionHandler.removeAction(issuer.getIssuer())
                 }.execute()
             }
