@@ -96,4 +96,36 @@ class MigrationLifecycleTest {
 
         assertFalse(writer.trySubmit(() -> {}));
     }
+
+    @Test
+    void shutdownWaitsForMigrationCleanupBeforeStoppingWriter() throws Exception {
+        OrderedPersistenceWriter writer = new OrderedPersistenceWriter();
+        MigrationLifecycle migration = new MigrationLifecycle(writer);
+        CountDownLatch shutdownStarted = new CountDownLatch(1);
+        AtomicBoolean shutdownFinished = new AtomicBoolean();
+
+        migration.begin();
+        Thread shutdown = new Thread(() -> {
+            shutdownStarted.countDown();
+            migration.await();
+            try {
+                migration.shutdown();
+                shutdownFinished.set(true);
+            } catch (IOException e) {
+                throw new AssertionError(e);
+            }
+        });
+        shutdown.start();
+
+        assertTrue(shutdownStarted.await(5, TimeUnit.SECONDS));
+        Thread.sleep(50L);
+        assertFalse(shutdownFinished.get());
+        assertFalse(writer.trySubmit(() -> {}));
+
+        migration.finish();
+        shutdown.join(5_000L);
+
+        assertTrue(shutdownFinished.get());
+        assertFalse(writer.trySubmit(() -> {}));
+    }
 }

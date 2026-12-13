@@ -1,0 +1,169 @@
+Loading libraries, please wait...
+[17:14:33 INFO]: Starting minecraft server version 1.8.8
+[17:14:33 INFO]: Loading properties
+[17:14:33 INFO]: Default game type: SURVIVAL
+[17:14:34 INFO]: This server is running CraftBukkit version git-Spigot-3c60ece-741a1bd (MC: 1.8.8) (Implementing API version 1.8.8-R0.1-SNAPSHOT)
+[17:14:34 INFO]: Server Ping Player Sample Count: 12
+[17:14:34 INFO]: Using 4 threads for Netty based IO
+[17:14:34 INFO]: Debug logging is disabled
+[17:14:34 INFO]: Generating keypair
+[17:14:34 INFO]: Starting Minecraft server on *:25590
+WARNING: An illegal reflective access operation has occurred
+WARNING: Illegal reflective access by io.netty.util.internal.PlatformDependent0 (file:/tmp/guilds-bench/server/spigot-1.8.8.jar) to field java.nio.Buffer.address
+WARNING: Please consider reporting this to the maintainers of io.netty.util.internal.PlatformDependent0
+WARNING: Use --illegal-access=warn to enable warnings of further illegal reflective access operations
+WARNING: All illegal access operations will be denied in a future release
+[17:14:34 INFO]: Your platform does not provide complete low-level API for accessing direct buffers reliably. Unless explicitly requested, heap buffer will always be preferred to avoid potential system unstability.
+[17:14:34 INFO]: Using epoll channel type
+[17:14:34 INFO]: Set PluginClassLoader as parallel capable
+[17:14:34 INFO]: [Vault] Loading Vault v1.7.3-b131
+[17:14:34 INFO]: [TickProbe] Loading TickProbe v1.0
+[17:14:34 INFO]: [TestProviders] Loading TestProviders v1.0
+[17:14:34 INFO]: [Guilds] Loading Guilds v3.5.7.4-SNAPSHOT
+[17:14:34 INFO]: [Guilds] Loading 8 dependencies from Gradle metadata
+[17:14:34 INFO]: [Guilds] Resolving dependencies...
+[17:14:34 INFO]: [Guilds] Resolved 19 dependencies
+[17:14:34 WARN]: [Guilds] Dependency resolution completed with 1 errors
+[17:14:34 INFO]: [Guilds] Loaded 18 dependencies in 483 ms
+[17:14:34 INFO]: [Vault] Enabling Vault v1.7.3-b131
+[17:14:34 INFO]: [Vault] [Permission] SuperPermissions loaded as backup permission system.
+[17:14:34 INFO]: [Vault] Enabled Version 1.7.3-b131
+[17:14:34 WARN]: **** SERVER IS RUNNING IN OFFLINE/INSECURE MODE!
+[17:14:34 WARN]: The server will make no attempt to authenticate usernames. Beware.
+[17:14:34 WARN]: While this makes the game possible to play without internet access, it also opens up the ability for hackers to connect with any username they choose.
+[17:14:34 WARN]: To change this, set "online-mode" to "true" in the server.properties file.
+[17:14:34 INFO]: **** Beginning UUID conversion, this may take A LONG time ****
+[17:14:34 INFO]: Preparing level "world"
+[17:14:34 INFO]: -------- World Settings For [world] --------
+[17:14:34 INFO]: Anti X-Ray: true
+[17:14:34 INFO]: 	Engine Mode: 1
+[17:14:34 INFO]: 	Hidden Blocks: [14, 15, 16, 21, 48, 49, 54, 56, 73, 74, 82, 129, 130]
+[17:14:34 INFO]: 	Replace Blocks: [1, 5]
+[17:14:34 INFO]: Nerfing mobs spawned from spawners: false
+[17:14:34 INFO]: Cactus Growth Modifier: 100%
+[17:14:34 INFO]: Cane Growth Modifier: 100%
+[17:14:34 INFO]: Melon Growth Modifier: 100%
+[17:14:34 INFO]: Mushroom Growth Modifier: 100%
+[17:14:34 INFO]: Pumpkin Growth Modifier: 100%
+[17:14:34 INFO]: Sapling Growth Modifier: 100%
+[17:14:34 INFO]: Wheat Growth Modifier: 100%
+[17:14:34 INFO]: NetherWart Growth Modifier: 100%
+[17:14:34 INFO]: Entity Activation Range: An 32 / Mo 32 / Mi 16
+[17:14:34 INFO]: Entity Tracking Range: Pl 48 / An 48 / Mo 48 / Mi 32 / Other 64
+[17:14:34 INFO]: Hopper Transfer: 8 Hopper Check: 8 Hopper Amount: 1
+[17:14:34 INFO]: Random Lighting Updates: false
+[17:14:34 INFO]: Structure Info Saving: true
+[17:14:34 INFO]: Sending up to 10 chunks per packet
+[17:14:34 INFO]: Max Entity Collisions: 8
+[17:14:34 INFO]: Custom Map Seeds:  Village: 10387312 Feature: 14357617
+[17:14:34 INFO]: Max TNT Explosions: 100
+[17:14:34 INFO]: Tile Max Tick Time: 50ms Entity max Tick Time: 50ms
+[17:14:34 INFO]: Mob Spawn Range: 4
+[17:14:34 INFO]: Item Despawn Rate: 6000
+[17:14:34 INFO]: Item Merge Radius: 2.5
+[17:14:34 INFO]: Arrow Despawn Rate: 1200
+[17:14:34 INFO]: Allow Zombie Pigmen to spawn from portal blocks: true
+[17:14:34 INFO]: View Distance: 4
+[17:14:34 INFO]: Zombie Aggressive Towards Villager: true
+[17:14:34 INFO]: Chunks to Grow per Tick: 650
+[17:14:34 INFO]: Clear tick list: false
+[17:14:34 INFO]: Experience Merge Radius: 3.0
+[17:14:35 INFO]: -------- World Settings For [world_nether] --------
+[17:14:35 INFO]: Anti X-Ray: true
+[17:14:35 INFO]: 	Engine Mode: 1
+[17:14:35 INFO]: 	Hidden Blocks: [14, 15, 16, 21, 48, 49, 54, 56, 73, 74, 82, 129, 130]
+[17:14:35 INFO]: 	Replace Blocks: [1, 5]
+[17:14:35 INFO]: Nerfing mobs spawned from spawners: false
+[17:14:35 INFO]: Cactus Growth Modifier: 100%
+[17:14:35 INFO]: Cane Growth Modifier: 100%
+[17:14:35 INFO]: Melon Growth Modifier: 100%
+[17:14:35 INFO]: Mushroom Growth Modifier: 100%
+[17:14:35 INFO]: Pumpkin Growth Modifier: 100%
+[17:14:35 INFO]: Sapling Growth Modifier: 100%
+[17:14:35 INFO]: Wheat Growth Modifier: 100%
+[17:14:35 INFO]: NetherWart Growth Modifier: 100%
+[17:14:35 INFO]: Entity Activation Range: An 32 / Mo 32 / Mi 16
+[17:14:35 INFO]: Entity Tracking Range: Pl 48 / An 48 / Mo 48 / Mi 32 / Other 64
+[17:14:35 INFO]: Hopper Transfer: 8 Hopper Check: 8 Hopper Amount: 1
+[17:14:35 INFO]: Random Lighting Updates: false
+[17:14:35 INFO]: Structure Info Saving: true
+[17:14:35 INFO]: Sending up to 10 chunks per packet
+[17:14:35 INFO]: Max Entity Collisions: 8
+[17:14:35 INFO]: Custom Map Seeds:  Village: 10387312 Feature: 14357617
+[17:14:35 INFO]: Max TNT Explosions: 100
+[17:14:35 INFO]: Tile Max Tick Time: 50ms Entity max Tick Time: 50ms
+[17:14:35 INFO]: Mob Spawn Range: 4
+[17:14:35 INFO]: Item Despawn Rate: 6000
+[17:14:35 INFO]: Item Merge Radius: 2.5
+[17:14:35 INFO]: Arrow Despawn Rate: 1200
+[17:14:35 INFO]: Allow Zombie Pigmen to spawn from portal blocks: true
+[17:14:35 INFO]: View Distance: 4
+[17:14:35 INFO]: Zombie Aggressive Towards Villager: true
+[17:14:35 INFO]: Chunks to Grow per Tick: 650
+[17:14:35 INFO]: Clear tick list: false
+[17:14:35 INFO]: Experience Merge Radius: 3.0
+[17:14:35 INFO]: -------- World Settings For [world_the_end] --------
+[17:14:35 INFO]: Anti X-Ray: true
+[17:14:35 INFO]: 	Engine Mode: 1
+[17:14:35 INFO]: 	Hidden Blocks: [14, 15, 16, 21, 48, 49, 54, 56, 73, 74, 82, 129, 130]
+[17:14:35 INFO]: 	Replace Blocks: [1, 5]
+[17:14:35 INFO]: Nerfing mobs spawned from spawners: false
+[17:14:35 INFO]: Cactus Growth Modifier: 100%
+[17:14:35 INFO]: Cane Growth Modifier: 100%
+[17:14:35 INFO]: Melon Growth Modifier: 100%
+[17:14:35 INFO]: Mushroom Growth Modifier: 100%
+[17:14:35 INFO]: Pumpkin Growth Modifier: 100%
+[17:14:35 INFO]: Sapling Growth Modifier: 100%
+[17:14:35 INFO]: Wheat Growth Modifier: 100%
+[17:14:35 INFO]: NetherWart Growth Modifier: 100%
+[17:14:35 INFO]: Entity Activation Range: An 32 / Mo 32 / Mi 16
+[17:14:35 INFO]: Entity Tracking Range: Pl 48 / An 48 / Mo 48 / Mi 32 / Other 64
+[17:14:35 INFO]: Hopper Transfer: 8 Hopper Check: 8 Hopper Amount: 1
+[17:14:35 INFO]: Random Lighting Updates: false
+[17:14:35 INFO]: Structure Info Saving: true
+[17:14:35 INFO]: Sending up to 10 chunks per packet
+[17:14:35 INFO]: Max Entity Collisions: 8
+[17:14:35 INFO]: Custom Map Seeds:  Village: 10387312 Feature: 14357617
+[17:14:35 INFO]: Max TNT Explosions: 100
+[17:14:35 INFO]: Tile Max Tick Time: 50ms Entity max Tick Time: 50ms
+[17:14:35 INFO]: Mob Spawn Range: 4
+[17:14:35 INFO]: Item Despawn Rate: 6000
+[17:14:35 INFO]: Item Merge Radius: 2.5
+[17:14:35 INFO]: Arrow Despawn Rate: 1200
+[17:14:35 INFO]: Allow Zombie Pigmen to spawn from portal blocks: true
+[17:14:35 INFO]: View Distance: 4
+[17:14:35 INFO]: Zombie Aggressive Towards Villager: true
+[17:14:35 INFO]: Chunks to Grow per Tick: 650
+[17:14:35 INFO]: Clear tick list: false
+[17:14:35 INFO]: Experience Merge Radius: 3.0
+[17:14:35 INFO]: Preparing start region for level 0 (Seed: -1668506302466418782)
+[17:14:35 INFO]: Preparing start region for level 1 (Seed: -1668506302466418782)
+[17:14:35 INFO]: Preparing start region for level 2 (Seed: -1668506302466418782)
+[17:14:36 INFO]: [TickProbe] Enabling TickProbe v1.0
+[17:14:36 INFO]: [TestProviders] Enabling TestProviders v1.0
+[17:14:36 INFO]: [Guilds] Enabling Guilds v3.5.7.4-SNAPSHOT
+[17:14:36 INFO]:   ________ 
+[17:14:36 INFO]:  /  _____/ 
+[17:14:36 INFO]: /   \  ___   Guilds v3.5.7.4-SNAPSHOT
+[17:14:36 INFO]: \    \_\  \  Server Version: git-Spigot-3c60ece-741a1bd (MC: 1.8.8)
+[17:14:36 INFO]:  \______  /
+[17:14:36 INFO]:         \/ 
+[17:14:36 INFO]: Economy Found: CompatibilityTestProvider
+[17:14:36 INFO]: Permissions Found: CompatibilityTestProvider
+[17:14:37 INFO]: Ready to go! That only took 1097ms
+[17:14:37 INFO]: Server permissions file permissions.yml is empty, ignoring it
+[17:14:37 INFO]: Done (2.385s)! For help, type "help" or "?"
+[17:14:37 INFO]: [Vault] Checking for Updates ... 
+[17:14:37 INFO]: [Vault] No new version available
+[17:15:38 INFO]: Stopping server
+[17:15:38 INFO]: [Guilds] Disabling Guilds v3.5.7.4-SNAPSHOT
+[17:15:38 INFO]: Shutting down database...
+[17:15:38 INFO]: Database has been shut down.
+[17:15:38 INFO]: [TestProviders] Disabling TestProviders v1.0
+[17:15:38 INFO]: [TickProbe] Disabling TickProbe v1.0
+[17:15:38 INFO]: [Vault] Disabling Vault v1.7.3-b131
+[17:15:38 INFO]: Saving players
+[17:15:38 INFO]: Saving worlds
+[17:15:38 INFO]: Saving chunks for level 'world'/Overworld
+[17:15:38 INFO]: Saving chunks for level 'world_nether'/Nether
+[17:15:38 INFO]: Saving chunks for level 'world_the_end'/The End
