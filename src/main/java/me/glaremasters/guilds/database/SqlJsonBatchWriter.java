@@ -65,8 +65,10 @@ public final class SqlJsonBatchWriter {
                     + "ON DUPLICATE KEY UPDATE data = IF(CAST(data AS BINARY) <> CAST(VALUES(data) AS BINARY), "
                     + "VALUES(data), data)";
         } else if (backend == DatabaseBackend.SQLITE) {
-            statement = "INSERT INTO " + prefix + table + " (id, data) VALUES (:id, :data) "
-                    + "ON CONFLICT(id) DO UPDATE SET data = excluded.data WHERE data IS NOT excluded.data";
+            // Spigot 1.8.8 parent-loads SQLite 3.7, which predates UPSERT's ON CONFLICT DO UPDATE.
+            statement = "INSERT OR REPLACE INTO " + prefix + table + " (id, data) "
+                    + "SELECT :id, :data WHERE NOT EXISTS (SELECT 1 FROM " + prefix + table
+                    + " WHERE id = :id AND data = :data)";
         } else {
             throw new IllegalArgumentException("SQL JSON upsert does not support backend " + backend);
         }

@@ -24,7 +24,7 @@ class SqlJsonBatchWriterTest {
             handle.execute("CREATE TABLE guild (id VARCHAR(36) PRIMARY KEY, data JSON NOT NULL)");
             handle.execute("CREATE TABLE writes (count INTEGER NOT NULL)");
             handle.execute("INSERT INTO writes VALUES (0)");
-            handle.execute("CREATE TRIGGER count_guild_updates AFTER UPDATE ON guild BEGIN "
+            handle.execute("CREATE TRIGGER count_guild_writes AFTER INSERT ON guild BEGIN "
                     + "UPDATE writes SET count = count + 1; END");
         });
 
@@ -36,13 +36,13 @@ class SqlJsonBatchWriterTest {
 
         assertEquals(Long.valueOf(2), jdbi.withHandle(handle -> handle.createQuery("SELECT count(*) FROM guild")
                 .mapTo(Long.class).one()));
-        assertEquals(Long.valueOf(0), jdbi.withHandle(handle -> handle.createQuery("SELECT count FROM writes")
+        assertEquals(Long.valueOf(2), jdbi.withHandle(handle -> handle.createQuery("SELECT count FROM writes")
                 .mapTo(Long.class).one()));
 
         records.put("guild-one", "{\"name\":\"updated\"}");
         SqlJsonBatchWriter.upsert(jdbi, DatabaseBackend.SQLITE, "", "guild", records);
 
-        assertEquals(Long.valueOf(1), jdbi.withHandle(handle -> handle.createQuery("SELECT count FROM writes")
+        assertEquals(Long.valueOf(3), jdbi.withHandle(handle -> handle.createQuery("SELECT count FROM writes")
                 .mapTo(Long.class).one()));
         assertEquals("{\"name\":\"updated\"}", jdbi.withHandle(handle -> handle.createQuery(
                 "SELECT data FROM guild WHERE id = 'guild-one'").mapTo(String.class).one()));
