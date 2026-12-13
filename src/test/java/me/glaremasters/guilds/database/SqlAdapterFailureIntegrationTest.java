@@ -1,9 +1,12 @@
 package me.glaremasters.guilds.database;
 
+import ch.jalu.configme.SettingsManager;
+import ch.jalu.configme.properties.Property;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import me.glaremasters.guilds.Guilds;
 import me.glaremasters.guilds.arena.Arena;
+import me.glaremasters.guilds.configuration.sections.StorageSettings;
 import me.glaremasters.guilds.database.arenas.ArenaAdapter;
 import me.glaremasters.guilds.database.challenges.ChallengeAdapter;
 import me.glaremasters.guilds.database.guild.GuildAdapter;
@@ -22,11 +25,13 @@ import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.Set;
 import java.util.UUID;
+import java.net.URI;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
+import static org.mockito.ArgumentMatchers.any;
 
 class SqlAdapterFailureIntegrationTest {
     private Gson previousGson;
@@ -44,6 +49,46 @@ class SqlAdapterFailureIntegrationTest {
     @Test
     void mariaDbAdapterPropagatesOneWriteFailureAndRetriesHealthyRecords() throws Exception {
         verifyConfiguredBackend("GUILDS_MARIADB_JDBC_URL", DatabaseBackend.MARIADB);
+    }
+
+    @Test
+    void mariaDbConnectionUsesConfiguredUrlAndSupportsCrud() throws Exception {
+        String jdbcUrl = System.getenv("GUILDS_MARIADB_JDBC_URL");
+        org.junit.jupiter.api.Assumptions.assumeTrue(jdbcUrl != null && !jdbcUrl.isEmpty(),
+                "GUILDS_MARIADB_JDBC_URL is not configured");
+        URI url = URI.create(jdbcUrl.replaceFirst("^jdbc:", ""));
+        SettingsManager settings = mock(SettingsManager.class);
+        when(settings.getProperty(any())).thenAnswer(invocation -> {
+            Property<?> property = invocation.getArgument(0);
+            if (property == StorageSettings.SQL_POOL_SIZE) return 2;
+            if (property == StorageSettings.SQL_POOL_IDLE) return 1;
+            if (property == StorageSettings.SQL_POOL_LIFETIME) return 1800000;
+            if (property == StorageSettings.SQL_POOL_TIMEOUT) return 5000;
+            if (property == StorageSettings.SQL_DATABASE) return url.getPath().substring(1);
+            if (property == StorageSettings.SQL_HOST) return url.getHost();
+            if (property == StorageSettings.SQL_PORT) return Integer.toString(url.getPort());
+            if (property == StorageSettings.SQL_USERNAME) return System.getenv().getOrDefault("GUILDS_SQL_USER", "root");
+            if (property == StorageSettings.SQL_PASSWORD) return System.getenv().getOrDefault("GUILDS_SQL_PASSWORD", "");
+            if (property == StorageSettings.UTF8) return true;
+            return null;
+        });
+
+        DatabaseManager manager = new DatabaseManager(settings, DatabaseBackend.MARIADB);
+        String table = "guilds_mariadb_datasource_smoke";
+        try {
+            manager.getJdbi().useHandle(handle -> {
+                handle.execute("DROP TABLE IF EXISTS " + table);
+                handle.execute("CREATE TABLE " + table + " (id VARCHAR(36) PRIMARY KEY, value VARCHAR(32) NOT NULL)");
+                handle.execute("INSERT INTO " + table + " (id, value) VALUES ('smoke', 'inserted')");
+                handle.execute("UPDATE " + table + " SET value = 'updated' WHERE id = 'smoke'");
+                assertEquals("updated", handle.createQuery("SELECT value FROM " + table + " WHERE id = 'smoke'")
+                        .mapTo(String.class).one());
+                handle.execute("DELETE FROM " + table + " WHERE id = 'smoke'");
+                assertEquals(0, handle.createQuery("SELECT count(*) FROM " + table).mapTo(Integer.class).one());
+            });
+        } finally {
+            manager.getHikari().close();
+        }
     }
 
     @AfterEach
