@@ -69,7 +69,15 @@ public class ChallengeHandler {
      * @throws IOException
      */
     public void saveData() throws IOException {
-        guilds.getDatabase().getChallengeAdapter().saveChallenges(challenges);
+        Map<String, String> records = new LinkedHashMap<>();
+        for (GuildChallenge challenge : challenges) {
+            try {
+                records.put(challenge.getId().toString(), Guilds.getGson().toJson(challenge, GuildChallenge.class));
+            } catch (RuntimeException e) {
+                LoggingUtils.warn("Unable to capture challenge " + challenge.getId() + "; its stored record will be retained.", e);
+            }
+        }
+        guilds.enqueueChallengeRecords(records);
     }
 
     /**

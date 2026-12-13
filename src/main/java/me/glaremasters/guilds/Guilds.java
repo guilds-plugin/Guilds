@@ -18,6 +18,11 @@ import me.glaremasters.guilds.configuration.sections.PluginSettings;
 import me.glaremasters.guilds.configuration.sections.StorageSettings;
 import me.glaremasters.guilds.cooldowns.CooldownHandler;
 import me.glaremasters.guilds.database.DatabaseAdapter;
+import me.glaremasters.guilds.database.OrderedPersistenceWriter;
+import me.glaremasters.guilds.database.PersistenceSnapshot;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import me.glaremasters.guilds.guild.GuildHandler;
 import me.glaremasters.guilds.guis.GUIHandler;
 import me.glaremasters.guilds.listeners.ArenaListener;
@@ -48,6 +53,10 @@ import org.jetbrains.annotations.Nullable;
 
 import java.io.IOException;
 import java.util.stream.Stream;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 public final class Guilds extends JavaPlugin {
 
@@ -79,7 +88,7 @@ public final class Guilds extends JavaPlugin {
     private ArenaHandler arenaHandler;
     private ChallengeHandler challengeHandler;
     private static TaskChainFactory taskChainFactory;
-    private DatabaseAdapter database;
+    private volatile DatabaseAdapter database;
     private SettingsHandler settingsHandler;
     private PaperCommandManager commandManager;
     private ActionHandler actionHandler;
@@ -89,6 +98,11 @@ public final class Guilds extends JavaPlugin {
     private BukkitAudiences adventure;
     private ChatListener chatListener;
     private BukkitLibraryManager libraryManager;
+    private final OrderedPersistenceWriter persistenceWriter = new OrderedPersistenceWriter();
+    private final Set<String> pendingGuildDeletes = ConcurrentHashMap.newKeySet();
+    private final AtomicBoolean migrationInProgress = new AtomicBoolean();
+    private volatile CountDownLatch migrationFinished = new CountDownLatch(0);
+    private int saveTaskId = -1;
 
     public static Gson getGson() {
         return gson;
@@ -110,6 +124,13 @@ public final class Guilds extends JavaPlugin {
          * Persist first, and unconditionally. This sat behind a `checkVault() && economy != null`
          * guard, so a server that lost its Vault economy provider saved nothing at all.
          */
+        if (saveTaskId != -1) {
+            getServer().getScheduler().cancelTask(saveTaskId);
+            saveTaskId = -1;
+        }
+
+        awaitMigrationCompletion();
+
         savePluginData();
 
         /*
@@ -147,9 +168,22 @@ public final class Guilds extends JavaPlugin {
      * every other kind of data.
      */
     private void savePluginData() {
-        runCleanup(guildHandler == null ? null : guildHandler::saveData, "guild data");
-        runCleanup(cooldownHandler == null ? null : cooldownHandler::saveCooldowns, "cooldown data");
-        runCleanup(arenaHandler == null ? null : arenaHandler::saveArenas, "arena data");
+        if (database == null) {
+            return;
+        }
+        try {
+            if (guildHandler != null && arenaHandler != null && challengeHandler != null && cooldownHandler != null) {
+                PersistenceSnapshot snapshot = capturePersistenceSnapshot();
+                persistenceWriter.submit(() -> writeSnapshot(snapshot, database, true));
+            }
+        } catch (RuntimeException e) {
+            LoggingUtils.severe("An error occurred while capturing final plugin data during shutdown.", e);
+        }
+        try {
+            persistenceWriter.shutdown();
+        } catch (IOException | RuntimeException e) {
+            LoggingUtils.severe("An error occurred while flushing persistence work during shutdown.", e);
+        }
     }
 
     /**
@@ -303,19 +337,144 @@ public final class Guilds extends JavaPlugin {
         chatListener = new ChatListener(this);
 
         LoggingUtils.info("Ready to go! That only took " + (System.currentTimeMillis() - startingTime) + "ms");
-        getServer().getScheduler().scheduleSyncRepeatingTask(this, () -> {
+        saveTaskId = getServer().getScheduler().scheduleSyncRepeatingTask(this, () -> {
             try {
                 if (guildHandler.isMigrating()) {
                     return;
                 }
-                guildHandler.saveData();
-                //cooldownHandler.saveCooldowns(); We are going to save on shutdown only, no need for runtime saving
-                arenaHandler.saveArenas();
-                challengeHandler.saveData();
-            } catch (IOException | RuntimeException e) {
-                LoggingUtils.severe("An error occurred while saving plugin data during the scheduled save task.", e);
+                if (persistenceWriter.hasPendingWork()) return;
+                PersistenceSnapshot snapshot = capturePersistenceSnapshot();
+                persistenceWriter.submit(() -> writeSnapshot(snapshot, database, false));
+            } catch (RuntimeException e) {
+                LoggingUtils.severe("An error occurred while capturing plugin data during the scheduled save task.", e);
             }
         }, SAVE_TASK_INITIAL_DELAY_TICKS, resolveSaveIntervalTicks());
+    }
+
+    /** Captures live Bukkit and plugin state on the calling (server) thread. */
+    private PersistenceSnapshot capturePersistenceSnapshot() {
+        return PersistenceSnapshot.capture(guildHandler, arenaHandler, challengeHandler, cooldownHandler)
+                .withGuildDeletes(pendingGuildDeletes);
+    }
+
+    /** Submits a guild deletion after any earlier autosave snapshots. */
+    public void enqueueGuildDelete(String id) {
+        pendingGuildDeletes.add(id);
+        queueGuildDelete(id);
+    }
+
+    /** Queues challenge records serialized by the caller on the server thread. */
+    public void enqueueChallengeRecords(Map<String, String> records) {
+        Map<String, String> snapshot = Collections.unmodifiableMap(new LinkedHashMap<>(records));
+        DatabaseAdapter target = database;
+        persistenceWriter.submit(() -> {
+            try {
+                target.getChallengeAdapter().saveChallengeRecords(snapshot);
+            } catch (IOException e) {
+                LoggingUtils.severe("An asynchronous challenge save failed; the next autosave will retry current state.", e);
+                throw new PersistenceTaskException(e);
+            }
+        });
+    }
+
+    private void queueGuildDelete(String id) {
+        DatabaseAdapter target = database;
+        try {
+            persistenceWriter.submit(() -> {
+                try {
+                    target.getGuildAdapter().deleteGuild(id);
+                    pendingGuildDeletes.remove(id);
+                } catch (IOException e) {
+                    LoggingUtils.warn("Guild deletion failed for " + id + "; it will be retried by the next save.", e);
+                    throw new PersistenceTaskException(e);
+                }
+            });
+        } catch (RuntimeException e) {
+            LoggingUtils.warn("Failed to queue guild deletion " + id + "; it will be retried by the next save.", e);
+        }
+    }
+
+    /** Pauses new persistence work and captures a migration snapshot on the server thread. */
+    public PersistenceSnapshot beginMigrationSnapshot() throws IOException {
+        if (!migrationInProgress.compareAndSet(false, true)) {
+            throw new IOException("A storage migration is already in progress");
+        }
+        migrationFinished = new CountDownLatch(1);
+        guildHandler.setMigrating(true);
+        try {
+            persistenceWriter.pauseAndDrain();
+            return capturePersistenceSnapshot();
+        } catch (IOException | RuntimeException e) {
+            try {
+                persistenceWriter.resume();
+            } catch (IllegalStateException ignored) {
+                // The writer may have been closed during plugin shutdown.
+            }
+            finishMigrationState();
+            throw e;
+        }
+    }
+
+    /** Completes a successful migration after the new adapter has accepted the full snapshot. */
+    public void completeMigration(DatabaseAdapter replacement, PersistenceSnapshot snapshot) {
+        DatabaseAdapter previous = database;
+        database = replacement;
+        pendingGuildDeletes.removeAll(snapshot.getGuildDeletes());
+        try {
+            previous.close();
+        } finally {
+            persistenceWriter.resume();
+            finishMigrationState();
+            new java.util.ArrayList<>(pendingGuildDeletes).forEach(this::queueGuildDelete);
+        }
+    }
+
+    /** Reopens the existing writer after a failed migration attempt. */
+    public void abortMigration() {
+        try {
+            persistenceWriter.resume();
+        } catch (IllegalStateException ignored) {
+            // Shutdown may have closed the writer while migration was being cancelled.
+        }
+        finishMigrationState();
+        if (database != null) new java.util.ArrayList<>(pendingGuildDeletes).forEach(this::queueGuildDelete);
+    }
+
+    private void finishMigrationState() {
+        if (guildHandler != null) guildHandler.setMigrating(false);
+        migrationInProgress.set(false);
+        migrationFinished.countDown();
+    }
+
+    private void awaitMigrationCompletion() {
+        boolean interrupted = false;
+        while (migrationInProgress.get()) {
+            try {
+                migrationFinished.await();
+            } catch (InterruptedException e) {
+                interrupted = true;
+                LoggingUtils.warn("Interrupted while waiting for storage migration before shutdown; continuing to wait to protect the database.", e);
+            }
+        }
+        if (interrupted) Thread.currentThread().interrupt();
+    }
+
+    private void writeSnapshot(PersistenceSnapshot snapshot, DatabaseAdapter target, boolean includeCooldowns) {
+        try {
+            snapshot.writeTo(target, includeCooldowns);
+            pendingGuildDeletes.removeAll(snapshot.getGuildDeletes());
+        } catch (IOException e) {
+            LoggingUtils.severe("An asynchronous persistence snapshot failed; the next save will retry current state.", e);
+            throw new PersistenceTaskException(e);
+        }
+    }
+
+    private static final class PersistenceTaskException extends RuntimeException {
+        private static final long serialVersionUID = 1L;
+
+        private PersistenceTaskException(IOException cause) {
+            super(cause);
+        }
     }
 
     /**

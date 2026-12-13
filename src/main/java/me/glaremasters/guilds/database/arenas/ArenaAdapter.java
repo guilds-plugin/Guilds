@@ -13,6 +13,7 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 
 /**
  * This class serves as an adapter between the {@link Arena} and the underlying data storage mechanism (either JSON or SQL)
@@ -120,6 +121,47 @@ public class ArenaAdapter {
         }
 
         savedIds.clear();
+    }
+
+    /** Persists an immutable, pre-serialized arena snapshot and removes stale stored arenas. */
+    public void saveArenaRecords(@NotNull Map<String, String> records) throws IOException {
+        saveArenaRecords(records, true);
+    }
+
+    /** Persists serialized arenas; stale cleanup is skipped when the snapshot was incomplete. */
+    public void saveArenaRecords(@NotNull Map<String, String> records, boolean complete) throws IOException {
+        int failed = 0;
+        IOException failure = null;
+        for (Map.Entry<String, String> record : records.entrySet()) {
+            try {
+                if (arenaExists(record.getKey())) {
+                    provider.updateArena(sqlTablePrefix, record.getKey(), record.getValue());
+                } else {
+                    provider.createArena(sqlTablePrefix, record.getKey(), record.getValue());
+                }
+            } catch (IOException | RuntimeException e) {
+                failed++;
+                IOException next = new IOException("Failed to save arena " + record.getKey(), e);
+                if (failure == null) failure = next;
+                else failure.addSuppressed(next);
+            }
+        }
+
+        // A partial save must not prune existing data. The next full snapshot retries it.
+        if (failed == 0 && complete) {
+            for (String storedId : getAllArenaIds()) {
+                if (!records.containsKey(storedId)) {
+                    try {
+                        deleteArena(storedId);
+                    } catch (IOException | RuntimeException e) {
+                        IOException next = new IOException("Failed to delete stale arena " + storedId, e);
+                        if (failure == null) failure = next;
+                        else failure.addSuppressed(next);
+                    }
+                }
+            }
+        }
+        if (failure != null) throw failure;
     }
 
     /**

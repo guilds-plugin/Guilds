@@ -40,6 +40,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.LinkedHashMap;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -61,7 +62,7 @@ public class GuildHandler {
     private final Map<UUID, String> lookupCache = new HashMap<>();
     private final Map<UUID, UUID> memberCache = new HashMap<>();
 
-    private boolean migrating = false;
+    private volatile boolean migrating = false;
     public boolean papi = false;
 
     //as well as guild permissions from tiers using permission field and tiers list.
@@ -244,8 +245,22 @@ public class GuildHandler {
      * @throws IOException if an I/O error occurs during the save process.
      */
     public void saveData() throws IOException {
-        guilds.values().forEach(this::saveVaultCache);
-        guildsPlugin.getDatabase().getGuildAdapter().saveGuilds(guilds.values());
+        guildsPlugin.getDatabase().getGuildAdapter().saveGuildRecords(captureSerializedGuilds());
+    }
+
+    /** Captures each guild, including its Bukkit vault inventories, on the caller's thread. */
+    public Map<String, String> captureSerializedGuilds() {
+        Map<String, String> records = new LinkedHashMap<>();
+        for (Guild guild : guilds.values()) {
+            records.put(guild.getId().toString(), captureSerializedGuild(guild));
+        }
+        return records;
+    }
+
+    /** Serializes one guild after copying its cached Bukkit inventories into the stored format. */
+    public String captureSerializedGuild(@NotNull Guild guild) {
+        saveVaultCache(guild);
+        return Guilds.getGson().toJson(guild, Guild.class);
     }
 
 
@@ -270,11 +285,7 @@ public class GuildHandler {
         guild.getMembers().forEach(member -> removeFromMemberCache(member.getUuid()));
         guilds.remove(guild.getId());
 
-        try {
-            guildsPlugin.getDatabase().getGuildAdapter().deleteGuild(guild.getId().toString());
-        } catch (IOException e) {
-            LoggingUtils.warn("There was an error deleting a guild with the following uuid: " + guild.getId(), e);
-        }
+        guildsPlugin.enqueueGuildDelete(guild.getId().toString());
     }
 
     /**

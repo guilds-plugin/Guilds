@@ -96,4 +96,20 @@ public class CooldownAdapter {
             LoggingUtils.severe(failed + " of " + cooldowns.size() + " cooldowns failed to save. See the warnings above.");
         }
     }
+
+    /** Persists a copied immutable cooldown snapshot and reports partial failures to its caller. */
+    public void saveCooldownsStrict(Collection<Cooldown> cooldowns) throws IOException {
+        IOException failure = null;
+        for (Cooldown cooldown : cooldowns) {
+            try {
+                if (!cooldownExists(cooldown)) createCooldown(cooldown);
+            } catch (IOException | RuntimeException e) {
+                IOException next = new IOException("Failed to save cooldown "
+                        + cooldown.getCooldownType().getTypeName() + " for " + cooldown.getCooldownOwner(), e);
+                if (failure == null) failure = next;
+                else failure.addSuppressed(next);
+            }
+        }
+        if (failure != null) throw failure;
+    }
 }
