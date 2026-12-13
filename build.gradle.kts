@@ -1,6 +1,7 @@
 import com.diffplug.gradle.spotless.FormatExtension
 import com.diffplug.gradle.spotless.SpotlessExtension
 import com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar
+import me.drownek.plugwright.local.LocalEnvironmentSpec
 import me.drownek.plugwright.local.LocalMode
 import org.gradle.language.jvm.tasks.ProcessResources
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
@@ -634,5 +635,24 @@ afterEvaluate {
         javaLauncher.set(javaToolchains.launcherFor {
             languageVersion.set(JavaLanguageVersion.of(11))
         })
+    }
+
+    val localRunDir = (plugwright.environments.get("local")!!.spec as LocalEnvironmentSpec)
+        .runDir.get().asFile
+    val properties = File(localRunDir, "server.properties")
+    val serverProperties = tasks.register("e2eServerPropertiesLocal") {
+        outputs.file(properties)
+        doLast {
+            val existing = if (properties.exists()) properties.readText() else ""
+            val kept = existing.lines().filterNot { it.trim().startsWith("allow-flight=") }
+            properties.parentFile.mkdirs()
+            properties.writeText((kept + "allow-flight=true").joinToString("\n", postfix = "\n"))
+        }
+    }
+    tasks.named("plugwrightProvisionLocal").configure {
+        dependsOn(serverProperties)
+    }
+    serverProperties.configure {
+        mustRunAfter(tasks.named("plugwrightCleanLocal"))
     }
 }

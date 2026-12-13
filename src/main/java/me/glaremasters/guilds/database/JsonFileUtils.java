@@ -78,6 +78,26 @@ public final class JsonFileUtils {
         }
     }
 
+    /**
+     * Finds a record using the canonical {@code <id>.json} path, with the historical basename
+     * search as a fallback for existing files that use another extension.
+     */
+    public static File findDataFile(File dataFolder, String id) {
+        Path folder = dataFolder.toPath().toAbsolutePath().normalize();
+        Path canonicalPath = folder.resolve(id + ".json").normalize();
+        if (folder.equals(canonicalPath.getParent())) {
+            File canonicalFile = canonicalPath.toFile();
+            if (canonicalFile.exists()) return canonicalFile;
+        }
+
+        File[] files = dataFolder.listFiles();
+        if (files == null) return null;
+        for (File file : files) {
+            if (com.google.common.io.Files.getNameWithoutExtension(file.getName()).equals(id)) return file;
+        }
+        return null;
+    }
+
     private static void moveReplacing(Path source, Path target) throws IOException {
         try {
             Files.move(source, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
