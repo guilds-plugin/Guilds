@@ -48,6 +48,10 @@ public class DatabaseManager {
                 break;
             case SQLITE:
                 config.setPoolName("Guilds SQLite Connection Pool");
+                // Spigot 1.8.8 exposes an older org.sqlite driver from its parent classloader.
+                // Hikari's JDBC4 probe calls Connection.isValid(), which that driver does not
+                // implement. A portable query also works with the newer Quark-loaded driver.
+                config.setConnectionTestQuery("SELECT 1");
                 config.setDriverClassName(requireDriverClassName(backend, "org.sqlite.JDBC"));
                 config.setJdbcUrl("jdbc:sqlite:plugins/Guilds/guilds.db");
                 break;

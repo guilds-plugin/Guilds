@@ -94,6 +94,12 @@ dependencies {
     compileOnly(libs.mariadb.client)
     quark(libs.mariadb.client)
 
+    compileOnly(libs.sqlite.jdbc)
+    quark(libs.sqlite.jdbc)
+
+    compileOnly(libs.mysql.connector)
+    quark(libs.mysql.connector)
+
     /*
      * Provided by the server or by other plugins at runtime.
      * These must not be bundled or relocated.
