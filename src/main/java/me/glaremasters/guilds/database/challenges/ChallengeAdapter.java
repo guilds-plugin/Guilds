@@ -3,6 +3,7 @@ package me.glaremasters.guilds.database.challenges;
 import me.glaremasters.guilds.Guilds;
 import me.glaremasters.guilds.database.DatabaseAdapter;
 import me.glaremasters.guilds.database.DatabaseBackend;
+import me.glaremasters.guilds.database.SqlJsonBatchWriter;
 import me.glaremasters.guilds.database.challenges.provider.ChallengeJsonProvider;
 import me.glaremasters.guilds.guild.GuildChallenge;
 import me.glaremasters.guilds.utils.LoggingUtils;
@@ -11,13 +12,16 @@ import org.jetbrains.annotations.NotNull;
 import java.io.File;
 import java.io.IOException;
 import java.util.Set;
+import java.util.LinkedHashMap;
 import java.util.Map;
 
 public class ChallengeAdapter {
     private final ChallengeProvider provider;
+    private final DatabaseAdapter adapter;
     private String sqlTablePrefix;
 
     public ChallengeAdapter(Guilds guilds, DatabaseAdapter adapter) {
+        this.adapter = adapter;
         DatabaseBackend backend = adapter.getBackend();
         switch (backend) {
             default:
@@ -63,6 +67,20 @@ public class ChallengeAdapter {
     *         the batch
     */
    public void saveChallenges(@NotNull Set<GuildChallenge> challenges) throws IOException {
+       if (adapter.getBackend() != DatabaseBackend.JSON) {
+           Map<String, String> records = new LinkedHashMap<>();
+           for (GuildChallenge challenge : challenges) {
+               records.put(challenge.getId().toString(), Guilds.getGson().toJson(challenge, GuildChallenge.class));
+           }
+           try {
+               SqlJsonBatchWriter.upsert(adapter.getDatabaseManager().getJdbi(), adapter.getBackend(),
+                       sqlTablePrefix, "challenge", records);
+               return;
+           } catch (RuntimeException batchFailure) {
+               LoggingUtils.warn("Challenge batch save failed; retrying records individually.", batchFailure);
+           }
+       }
+
        int failed = 0;
 
        for (GuildChallenge challenge : challenges) {
@@ -101,6 +119,14 @@ public class ChallengeAdapter {
    }
 
    public void saveChallenge(@NotNull GuildChallenge challenge) throws IOException {
+       if (adapter.getBackend() != DatabaseBackend.JSON) {
+           Map<String, String> record = new LinkedHashMap<>();
+           record.put(challenge.getId().toString(), Guilds.getGson().toJson(challenge, GuildChallenge.class));
+           SqlJsonBatchWriter.upsert(adapter.getDatabaseManager().getJdbi(), adapter.getBackend(),
+                   sqlTablePrefix, "challenge", record);
+           return;
+       }
+
        if (!challengeExists(challenge.getId().toString())) {
            createChallenge(challenge);
        } else {

@@ -1,0 +1,77 @@
+name: SQL backend compatibility
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sql-backends-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  mysql:
+    name: MySQL 8.4
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: guilds-test
+          MYSQL_DATABASE: guilds_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -pguilds-test"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+    env:
+      GUILDS_MYSQL_JDBC_URL: jdbc:mysql://127.0.0.1:3306/guilds_test
+      GUILDS_SQL_USER: root
+      GUILDS_SQL_PASSWORD: guilds-test
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-provider: basic
+      - run: chmod +x ./gradlew
+      - run: ./gradlew testJava11 --tests 'me.glaremasters.guilds.database.SqlJsonBatchWriter*' --no-daemon
+
+  mariadb:
+    name: MariaDB 11.4
+    runs-on: ubuntu-latest
+    services:
+      mariadb:
+        image: mariadb:11.4
+        env:
+          MARIADB_ROOT_PASSWORD: guilds-test
+          MARIADB_DATABASE: guilds_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+    env:
+      GUILDS_MARIADB_JDBC_URL: jdbc:mariadb://127.0.0.1:3306/guilds_test
+      GUILDS_SQL_USER: root
+      GUILDS_SQL_PASSWORD: guilds-test
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-provider: basic
+      - run: chmod +x ./gradlew
+      - run: ./gradlew testJava11 --tests 'me.glaremasters.guilds.database.SqlJsonBatchWriter*' --no-daemon

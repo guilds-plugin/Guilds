@@ -3,6 +3,7 @@ package me.glaremasters.guilds.database.guild;
 import me.glaremasters.guilds.Guilds;
 import me.glaremasters.guilds.database.DatabaseAdapter;
 import me.glaremasters.guilds.database.DatabaseBackend;
+import me.glaremasters.guilds.database.SqlJsonBatchWriter;
 import me.glaremasters.guilds.database.guild.provider.GuildJsonProvider;
 import me.glaremasters.guilds.guild.Guild;
 import me.glaremasters.guilds.utils.LoggingUtils;
@@ -11,14 +12,17 @@ import org.jetbrains.annotations.NotNull;
 import java.io.File;
 import java.io.IOException;
 import java.util.Collection;
-import java.util.Map;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 public class GuildAdapter {
     private final GuildProvider provider;
+    private final DatabaseAdapter adapter;
     private String sqlTablePrefix;
 
     public GuildAdapter(Guilds guilds, DatabaseAdapter adapter) {
+        this.adapter = adapter;
         DatabaseBackend backend = adapter.getBackend();
         switch (backend) {
             default:
@@ -71,6 +75,20 @@ public class GuildAdapter {
      *         the batch, so this is not thrown for a per-record failure
      */
     public void saveGuilds(@NotNull Collection<Guild> guilds) throws IOException {
+        if (adapter.getBackend() != DatabaseBackend.JSON) {
+            Map<String, String> records = new LinkedHashMap<>();
+            for (Guild guild : guilds) {
+                records.put(guild.getId().toString(), Guilds.getGson().toJson(guild, Guild.class));
+            }
+            try {
+                SqlJsonBatchWriter.upsert(adapter.getDatabaseManager().getJdbi(), adapter.getBackend(),
+                        sqlTablePrefix, "guild", records);
+                return;
+            } catch (RuntimeException batchFailure) {
+                LoggingUtils.warn("Guild batch save failed; retrying records individually.", batchFailure);
+            }
+        }
+
         int failed = 0;
 
         for (Guild guild : guilds) {
@@ -105,6 +123,14 @@ public class GuildAdapter {
     }
 
     public void saveGuild(@NotNull Guild guild) throws IOException {
+        if (adapter.getBackend() != DatabaseBackend.JSON) {
+            Map<String, String> record = new LinkedHashMap<>();
+            record.put(guild.getId().toString(), Guilds.getGson().toJson(guild, Guild.class));
+            SqlJsonBatchWriter.upsert(adapter.getDatabaseManager().getJdbi(), adapter.getBackend(),
+                    sqlTablePrefix, "guild", record);
+            return;
+        }
+
         if (!guildExists(guild.getId().toString())) {
             createGuild(guild);
         } else {
