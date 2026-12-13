@@ -94,6 +94,12 @@ dependencies {
     compileOnly(libs.mariadb.client)
     quark(libs.mariadb.client)
 
+    compileOnly(libs.sqlite.jdbc)
+    quark(libs.sqlite.jdbc)
+
+    compileOnly(libs.mysql.connector)
+    quark(libs.mysql.connector)
+
     /*
      * Provided by the server or by other plugins at runtime.
      * These must not be bundled or relocated.
@@ -117,6 +123,12 @@ dependencies {
     testImplementation(platform(libs.junit.bom))
     testImplementation(libs.junit.jupiter)
     testImplementation(libs.mockito.core)
+    testImplementation(libs.hikaricp)
+    testImplementation(libs.jdbi.core)
+    testImplementation(libs.jdbi.sqlobject)
+    testImplementation(libs.sqlite.jdbc)
+    testImplementation(libs.mariadb.client)
+    testImplementation(libs.mysql.connector)
     testImplementation(libs.spigot.api.test)
     testImplementation(libs.vault)
     // compileOnly above, because Quark loads it at plugin startup. Tests run as plain JVM code.

@@ -4,22 +4,26 @@ import me.glaremasters.guilds.Guilds;
 import me.glaremasters.guilds.arena.Arena;
 import me.glaremasters.guilds.database.DatabaseAdapter;
 import me.glaremasters.guilds.database.DatabaseBackend;
+import me.glaremasters.guilds.database.SqlJsonBatchWriter;
 import me.glaremasters.guilds.database.arenas.provider.ArenaJsonProvider;
 import me.glaremasters.guilds.utils.LoggingUtils;
 import org.jetbrains.annotations.NotNull;
 
 import java.io.File;
 import java.io.IOException;
-import java.util.ArrayList;
 import java.util.Collection;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * This class serves as an adapter between the {@link Arena} and the underlying data storage mechanism (either JSON or SQL)
  */
 public class ArenaAdapter {
     private final ArenaProvider provider;
+    private final DatabaseAdapter adapter;
     private String sqlTablePrefix;
 
     /**
@@ -29,6 +33,7 @@ public class ArenaAdapter {
      * @param adapter the {@link DatabaseAdapter} instance that manages the data storage mechanism for the plugin
      */
     public ArenaAdapter(Guilds guilds, DatabaseAdapter adapter) {
+        this.adapter = adapter;
         DatabaseBackend backend = adapter.getBackend();
         switch (backend) {
             default:
@@ -92,35 +97,46 @@ public class ArenaAdapter {
      * @throws IOException if an I/O error occurs
      */
     public void saveArenas(@NotNull Collection<Arena> arenas) throws IOException {
-        List<String> savedIds = new ArrayList<>();
+        Set<String> savedIds = new HashSet<>();
         int failed = 0;
 
-        for (Arena arena : arenas) {
-            try {
-                saveArena(arena);
-            } catch (IOException | RuntimeException e) {
-                // The id is still recorded, and must stay recorded: the delete pass below removes any
-                // row not in savedIds, so dropping it here would delete the arena's existing row
-                // because its update failed.
-                failed++;
-                LoggingUtils.warn("Failed to save arena " + arena.getId() + "; the other arenas are still being saved.", e);
+        if (adapter.getBackend() != DatabaseBackend.JSON) {
+            for (Arena arena : arenas) {
+                savedIds.add(arena.getId().toString());
             }
-
-            savedIds.add(arena.getId().toString());
+            SqlJsonBatchWriter.SerializationResult serialized = SqlJsonBatchWriter.serializeResult(arenas,
+                    arena -> arena.getId().toString(), arena -> Guilds.getGson().toJson(arena, Arena.class), "arena");
+            failed += serialized.getFailed();
+            failed += SqlJsonBatchWriter.upsert(adapter.getDatabaseManager().getJdbi(), adapter.getBackend(),
+                    sqlTablePrefix, "arena", serialized.getRecords());
+        } else {
+            for (Arena arena : arenas) {
+                try {
+                    saveArena(arena);
+                } catch (IOException | RuntimeException e) {
+                    failed++;
+                    LoggingUtils.warn("Failed to save arena " + arena.getId()
+                            + "; the other arenas are still being saved.", e);
+                }
+                savedIds.add(arena.getId().toString());
+            }
         }
 
-        for (String arenaId : getAllArenaIds()) {
-            boolean keep = savedIds.stream().anyMatch(id -> id.equals(arenaId));
-            if (!keep) {
-                deleteArena(arenaId);
+        if (failed == 0) {
+            for (String arenaId : getAllArenaIds()) {
+                if (!savedIds.contains(arenaId)) deleteArena(arenaId);
             }
+        } else {
+            LoggingUtils.warn("Skipping stale arena cleanup because at least one arena could not be saved.");
         }
 
         if (failed > 0) {
             LoggingUtils.severe(failed + " of " + arenas.size() + " arenas failed to save. See the warnings above.");
+            if (adapter.getBackend() != DatabaseBackend.JSON) {
+                throw new IOException(failed + " of " + arenas.size() + " arenas failed to save");
+            }
         }
 
-        savedIds.clear();
     }
 
     /** Persists an immutable, pre-serialized arena snapshot and removes stale stored arenas. */
@@ -130,22 +146,29 @@ public class ArenaAdapter {
 
     /** Persists serialized arenas; stale cleanup is skipped when the snapshot was incomplete. */
     public void saveArenaRecords(@NotNull Map<String, String> records, boolean complete) throws IOException {
-        int failed = 0;
         IOException failure = null;
-        for (Map.Entry<String, String> record : records.entrySet()) {
-            try {
-                if (arenaExists(record.getKey())) {
-                    provider.updateArena(sqlTablePrefix, record.getKey(), record.getValue());
-                } else {
-                    provider.createArena(sqlTablePrefix, record.getKey(), record.getValue());
+        int failed;
+        if (adapter.getBackend() != DatabaseBackend.JSON) {
+            failed = SqlJsonBatchWriter.upsert(adapter.getDatabaseManager().getJdbi(), adapter.getBackend(),
+                    sqlTablePrefix, "arena", records);
+        } else {
+            failed = 0;
+            for (Map.Entry<String, String> record : records.entrySet()) {
+                try {
+                    if (arenaExists(record.getKey())) {
+                        provider.updateArena(sqlTablePrefix, record.getKey(), record.getValue());
+                    } else {
+                        provider.createArena(sqlTablePrefix, record.getKey(), record.getValue());
+                    }
+                } catch (IOException | RuntimeException e) {
+                    failed++;
+                    IOException next = new IOException("Failed to save arena " + record.getKey(), e);
+                    if (failure == null) failure = next;
+                    else failure.addSuppressed(next);
                 }
-            } catch (IOException | RuntimeException e) {
-                failed++;
-                IOException next = new IOException("Failed to save arena " + record.getKey(), e);
-                if (failure == null) failure = next;
-                else failure.addSuppressed(next);
             }
         }
+        if (failed > 0) failure = appendFailure(failure, new IOException(failed + " arena records failed to save"));
 
         // A partial save must not prune existing data. The next full snapshot retries it.
         if (failed == 0 && complete) {
@@ -172,11 +195,25 @@ public class ArenaAdapter {
      * @throws IOException if an I/O error occurs
      */
     public void saveArena(@NotNull Arena arena) throws IOException {
+        if (adapter.getBackend() != DatabaseBackend.JSON) {
+            Map<String, String> record = new LinkedHashMap<>();
+            record.put(arena.getId().toString(), Guilds.getGson().toJson(arena, Arena.class));
+            if (SqlJsonBatchWriter.upsert(adapter.getDatabaseManager().getJdbi(), adapter.getBackend(),
+                    sqlTablePrefix, "arena", record) > 0) throw new IOException("Failed to save arena " + arena.getId());
+            return;
+        }
+
         if (!arenaExists(arena.getId().toString())) {
             createArena(arena);
         } else {
             updateArena(arena);
         }
+    }
+
+    private static IOException appendFailure(IOException failure, IOException next) {
+        if (failure == null) return next;
+        failure.addSuppressed(next);
+        return failure;
     }
 
     /**

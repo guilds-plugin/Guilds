@@ -48,6 +48,10 @@ public class DatabaseManager {
                 break;
             case SQLITE:
                 config.setPoolName("Guilds SQLite Connection Pool");
+                // Spigot 1.8.8 exposes an older org.sqlite driver from its parent classloader.
+                // Hikari's JDBC4 probe calls Connection.isValid(), which that driver does not
+                // implement. A portable query also works with the newer Quark-loaded driver.
+                config.setConnectionTestQuery("SELECT 1");
                 config.setDriverClassName(requireDriverClassName(backend, "org.sqlite.JDBC"));
                 config.setJdbcUrl("jdbc:sqlite:plugins/Guilds/guilds.db");
                 break;
@@ -57,7 +61,7 @@ public class DatabaseManager {
                         backend,
                         "org.mariadb.jdbc.MariaDbDataSource"
                 ));
-                applySqlProperties(config, settingsManager, databaseName);
+                applyMariaDbProperties(config, settingsManager, databaseName);
                 break;
             default:
                 throw new IllegalArgumentException("Invalid backend for DatabaseManager setup: " + backend.getBackendName());
@@ -117,6 +121,23 @@ public class DatabaseManager {
         if (settingsManager.getProperty(StorageSettings.UTF8)) {
             config.addDataSourceProperty("characterEncoding", "utf8");
         }
+    }
+
+    /** MariaDB Connector/J 3.x configures its DataSource through {@code url}, not {@code databaseName}. */
+    private static void applyMariaDbProperties(
+            HikariConfig config,
+            SettingsManager settingsManager,
+            String databaseName
+    ) {
+        String host = settingsManager.getProperty(StorageSettings.SQL_HOST);
+        String port = settingsManager.getProperty(StorageSettings.SQL_PORT);
+        String url = "jdbc:mariadb://" + host + ":" + port + "/" + databaseName;
+        if (settingsManager.getProperty(StorageSettings.UTF8)) {
+            url += "?characterEncoding=utf8";
+        }
+        config.addDataSourceProperty("url", url);
+        config.addDataSourceProperty("user", settingsManager.getProperty(StorageSettings.SQL_USERNAME));
+        config.addDataSourceProperty("password", settingsManager.getProperty(StorageSettings.SQL_PASSWORD));
     }
 
     private static String requireDataSourceClassName(DatabaseBackend backend, String... classNames) throws IOException {
