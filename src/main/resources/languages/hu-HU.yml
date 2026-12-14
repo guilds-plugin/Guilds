@@ -124,6 +124,7 @@ request:
   success: "&aTe sikeresen kérvényeztél egy meghívást az alábbi céhbe: {guild}"
   incoming-request: "&a{player} kérvényezi a csatlakozást a céhhez. Ahhoz hgy csatlakozhasson, írd be az alábbi parancsot /guild invite {player}"
   cooldown: "You can't send another request for {time} seconds."
+  no-inviters-online: "&cNo one who can invite you to {guild} is online right now."
 error:
   already-in-guild: "&cTe már benne vagy egy céhben!"
   no-guild: "&cNem vagy benne semmilyen céhben."
@@ -143,6 +144,7 @@ error:
   console-command: "&cSorry, this command can only be preformed by the console."
   transfer-same-person: "&cSorry, you can't transfer a guild to the same person that is already the leader of that guild!"
   player-no-exist: "&cSorry, it doesn't look like that player has ever been on the server before!"
+  action-stale: "&cThat confirmation is no longer valid. Please run the command again."
 bank:
   balance: "&aA céhednek a banki egyenlege: {amount}."
   deposit-success: "&a{player} has just deposited {amount} into the Guild Bank. Your new total is {total}."
@@ -259,6 +261,8 @@ ally:
   not-allied: "&cNem tudsz olyan céhet eltávolítani a listáról, amivel nem állsz szövetségben."
   already-requested: "&cJelenleg van egy függőben lávő kérvényed ettől a céhtől!"
   max-allies: "&cYou can't send or accept ally requests because you already have the max allies allowed for your tier!"
+  target-max-allies: "&c{guild} already has the max allies allowed for their tier. This alliance can't be formed!"
+  no-pending-request: "&c{guild} has no pending ally request for you to answer!"
 accept:
   not-invited: "&cEz egy privát céh. Ahhoz hogy beléphess szükséged lesz egy meghívóra."
   guild-full: "&cEz a céh teli van!"
@@ -298,6 +302,7 @@ codes:
   out: "&cEzt a meghívókódot már elhasználták! Próbálj meg másikat!"
   info: "&aMeghívókód információ:\n&aID: &6{code}\n&aHátralévő használatok száma: &6{amount}\n&aKészítő: &6{creator}\n&aFelhasználták: &6{redeemers}"
   max: "&cMár túl sok aktív meghívókódod van ehhez a Céhhez!"
+  invalid-uses: "&cAn invite code must have at least one use!"
 vaults:
   maxed: "&cYou can't open this vault because you already have the max amount of vaults for your Guild Tier!"
   blacklisted: "&cYou can't put that item in your Guild Vault because it is blacklisted!"
@@ -358,6 +363,8 @@ war:
   action-bar-ready: "&b{amount} &aseconds left until the war starts! Prepare yourselves!"
   winner: "&aThe battle was rough... blood was shed... tears were present... but in the end, the mighty warriors of &b{guild} &awon the battle!"
   already-accepted: "&cYou can't accept a challenge you've already accepted! Be patient!"
+  target-already-challenging: "&c{guild} already has a pending war challenge. Please wait for it to finish."
+  cannot-deny-accepted: "&cYou can't deny a challenge you've already accepted!"
   already-joined: "&cYou have already joined this war! Wait for it to start!"
   removed-for-size: "&aThe following player(s) have been removed from the war in order to keep each side even: {players}"
   defend-cooldown: "&b{guild} &chas already defended themselves in the arena recently. Let them regain their strength and challenge them another time!"
@@ -380,3 +387,5 @@ migrate:
   complete: "&aMigration of data ({amount} guilds) has been completed and will continue to use this new backend until being rebooted. Make sure to change your backend in the config to what you migrated to before you reboot!"
   warning: "&bImportant! &cYou are about to migrate ALL your plugin data. It is HIGHLY suggested that you make a backup of ALL data before doing this. If you lose your data, it can NOT be recovered. Are you sure you would like to continue? Type /guilds confirm to continue or /guilds cancel to cancel!"
   cancelled: "&aYou've successfully cancelled the migration of data!"
+gui:
+  unknown-date: "Unknown"
