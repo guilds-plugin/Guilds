@@ -2,7 +2,7 @@ import { expect, test } from '@plugwright/runner';
 import { commandWithout, expectNeverSeen, expectReceived } from '../plugins/support/assertions.js';
 import { MSG } from '../plugins/support/expected.js';
 import { guildList } from '../plugins/support/state.js';
-import { stripColors } from '../plugins/support/text.js';
+import { sleep, stripColors } from '../plugins/support/text.js';
 
 /**
  * Guild and ally chat: who receives a line, who must not, and what the toggle does.
@@ -114,6 +114,76 @@ test('toggling the guild channel on routes plain chat into the guild', async ({ 
     const explicit = member.getMessageBufferIndex();
     await guilds.run(player, '/guild gc explicitly guild chat');
     await expectReceived(member, MSG.guildChatLabel, explicit);
+});
+
+test('leaving a guild clears the guild chat toggle', async ({ player, createPlayer, guilds }) => {
+    const guild = await guilds.createGuild(player);
+    const member = await createPlayer({ username: guilds.playerName() });
+    await guilds.addMember(player, member, guild);
+
+    const on = member.getMessageBufferIndex();
+    await guilds.run(member, '/guild gc');
+    await expectReceived(member, MSG.chatToggledOn('Guild'), on);
+
+    await guilds.run(member, '/guild leave');
+    await guilds.confirm(member);
+    await expect(member).toHaveReceivedMessage(MSG.leaveSuccess);
+
+    // With the toggle cleared, the next plain line is ordinary server chat again instead of
+    // being cancelled by the stale toggle and swallowed by a queued delivery with no guild.
+    const heard = player.getMessageBufferIndex();
+    await guilds.run(member, 'after leaving plain');
+    await expectReceived(player, 'after leaving plain', heard);
+    await expect(player).not.toHaveReceivedMessage(MSG.guildChatLabel, { since: heard });
+});
+
+test('losing the chat permission clears the toggle so ordinary chat flows again', async ({ player, createPlayer, guilds }) => {
+    const guild = await guilds.createGuild(player);
+    const member = await createPlayer({ username: guilds.playerName() });
+    await guilds.addMember(player, member, guild);
+
+    const on = member.getMessageBufferIndex();
+    await guilds.run(member, '/guild gc');
+    await expectReceived(member, MSG.chatToggledOn('Guild'), on);
+
+    await guilds.revoke(member, 'guilds.command.chat');
+    // Witness the revocation reaching the client before speaking, via an unrelated admin
+    // node cycle: once that later grant lands, the earlier revocation is in effect too.
+    await guilds.grant(member, 'guilds.command.admin');
+    await guilds.awaitEffect(member, `/guild admin motd ${guild}`, MSG.motdNotSet);
+    await guilds.revoke(member, 'guilds.command.admin');
+
+    // The first line after revocation is still swallowed by the stale toggle, but its
+    // delivery recheck clears the toggle instead of leaving it wedged.
+    const swallowed = player.getMessageBufferIndex();
+    await guilds.run(member, 'first after revoke');
+    await sleep(1_000);
+    expect(player.messageBuffer.slice(swallowed).map(stripColors).join('\n')).not.toContain('first after revoke');
+
+    const heard = player.getMessageBufferIndex();
+    await guilds.run(member, 'second plain message');
+    await expectReceived(player, 'second plain message', heard);
+    await expect(player).not.toHaveReceivedMessage(MSG.guildChatLabel, { since: heard });
+});
+
+test('a master leaving clears toggles for the whole guild', async ({ player, createPlayer, guilds }) => {
+    const guild = await guilds.createGuild(player);
+    const member = await createPlayer({ username: guilds.playerName() });
+    await guilds.addMember(player, member, guild);
+    const outsider = await createPlayer({ username: guilds.playerName() });
+
+    const on = member.getMessageBufferIndex();
+    await guilds.run(member, '/guild gc');
+    await expectReceived(member, MSG.chatToggledOn('Guild'), on);
+
+    await guilds.run(player, '/guild leave');
+    await guilds.confirm(player);
+    await expect(player).toHaveReceivedMessage(MSG.leaveSuccess);
+
+    const heard = outsider.getMessageBufferIndex();
+    await guilds.run(member, 'plain after disband');
+    await expectReceived(outsider, 'plain after disband', heard);
+    await expect(outsider).not.toHaveReceivedMessage(MSG.guildChatLabel, { since: heard });
 });
 
 test('ally chat reaches an allied guild and not the third party', async ({ player, createPlayer, guilds }) => {
