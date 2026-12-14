@@ -9,7 +9,6 @@ import co.aikar.commands.annotation.Description
 import co.aikar.commands.annotation.Optional
 import co.aikar.commands.annotation.Subcommand
 import co.aikar.commands.annotation.Syntax
-import dev.triumphteam.gui.guis.PaginatedGui
 import me.glaremasters.guilds.Guilds
 import me.glaremasters.guilds.exceptions.ExpectationNotMet
 import me.glaremasters.guilds.exceptions.InvalidTierException
@@ -48,12 +47,9 @@ internal class CommandGUI : BaseCommand() {
     @Syntax("")
     @CommandPermission(Constants.BASE_PERM + "list")
     fun list(player: Player) {
-        val chain = Guilds.newChain<Any>()
-        chain.async {
-            chain.setTaskData("data", guilds.guiHandler.list.get(player))
-        } .sync {
-            (chain.getTaskData<Any>("data") as PaginatedGui).open(player)
-        }.execute()
+        // Building the GUI touches inventories, item meta and skulls, none of which are safe off
+        // the main thread. Every other GUI command builds sync; this one was the only exception.
+        guilds.guiHandler.list.get(player).open(player)
     }
 
     @Subcommand("members")

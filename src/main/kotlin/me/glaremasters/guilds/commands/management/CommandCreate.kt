@@ -122,6 +122,7 @@ internal class CommandCreate : BaseCommand() {
                 gb.status(Guild.Status.Private)
                 val master = GuildMember(id, guildHandler.getGuildRole(0)!!)
                 master.joinDate = System.currentTimeMillis()
+                master.lastLogin = master.joinDate
                 gb.guildMaster(master)
 
                 val members = mutableListOf<GuildMember>()
