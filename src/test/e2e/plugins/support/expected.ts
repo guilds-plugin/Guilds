@@ -112,6 +112,7 @@ export const MSG = {
     noPendingInvites: 'you currently do not have any pending guild invites',
     pendingInvites: 'pending invite(s) from the guild(s)',
     requestSuccess: (guild: string) => `You've successfully requested an invite from ${guild}`,
+    requestNoInviters: (guild: string) => `No one who can invite you to ${guild} is online right now.`,
     requestIncoming: (player: string) => `${player} is requesting to join the guild.`,
     /** request.cooldown — "{time}" is the seconds Guilds has left. */
     requestCooldown: "You can't send another request for",
