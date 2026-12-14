@@ -1,5 +1,5 @@
 import { definePlugin } from '@plugwright/runner';
-import { consumeTeardownFailure, guildsFixtures } from './support/fixtures.js';
+import { guildsFixtures } from './support/fixtures.js';
 
 /**
  * The Guilds E2E fixture set.
@@ -45,13 +45,6 @@ export default definePlugin({
 
     extendContext(ctx) {
         return { guilds: guildsFixtures(ctx) };
-    },
-
-    // Finalizer errors are only logged by the runner, so a leaked guild from an earlier
-    // test's teardown is surfaced here instead: beforeEach errors fail the test outright.
-    async beforeEach() {
-        const failure = consumeTeardownFailure();
-        if (failure !== null) throw new Error(failure);
     },
 
     tests: [

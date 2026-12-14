@@ -1,4 +1,9 @@
 import { expect, test } from '@plugwright/runner';
+import { registerTeardownGuard } from '../plugins/support/teardown.js';
+
+// Fails this file's tests on a leaked guild: the runner only logs cleanup-finalizer errors,
+// so the guard throws the recorded failure from a spec-level afterEach instead.
+registerTeardownGuard();
 import { commandWithout, expectReceived } from '../plugins/support/assertions.js';
 import { SETHOME_COST } from '../plugins/support/fixtures.js';
 import type { ItemWrapper } from '@plugwright/runner';
