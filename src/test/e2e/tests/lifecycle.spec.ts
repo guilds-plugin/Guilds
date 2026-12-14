@@ -3,6 +3,7 @@ import { commandWithout } from '../plugins/support/assertions.js';
 import { CREATION_COST, STARTING_BALANCE } from '../plugins/support/fixtures.js';
 import { MSG } from '../plugins/support/expected.js';
 import { guildList } from '../plugins/support/state.js';
+import { sleep, stripColors } from '../plugins/support/text.js';
 
 /**
  * Guild lifecycle: creating a guild, the confirmation prompt that gates it, every input rule that
@@ -234,6 +235,37 @@ test('sets, shows and clears the guild MOTD', async ({ player, guilds }) => {
     await guilds.run(player, '/guild motd remove');
     await expect(player).toHaveReceivedMessage(MSG.motdRemove);
     await commandWithout(player, guilds, '/guild motd', MSG.motdNotSet, 'E2E-MOTD');
+});
+
+test('the login MOTD arrives after a rejoin while still in the guild', async ({ player, createPlayer, guilds }) => {
+    const name = await guilds.createGuild(player);
+    await guilds.run(player, '/guild motd set E2E-LOGIN-MOTD');
+    await expect(player).toHaveReceivedMessage(MSG.motdSet('E2E-LOGIN-MOTD'));
+    const member = await createPlayer({ username: guilds.playerName() });
+    await guilds.addMember(player, member, name);
+
+    const since = member.getMessageBufferIndex();
+    await member.rejoin({ clearMessages: false });
+    await expect(member).toHaveReceivedMessage(MSG.motdView(), { since, timeout: 15_000 });
+    await expect(member).toHaveReceivedMessage('E2E-LOGIN-MOTD', { since, timeout: 15_000 });
+});
+
+test('a member kicked before the delayed login MOTD lands does not receive it', async ({ player, createPlayer, guilds }) => {
+    const name = await guilds.createGuild(player);
+    await guilds.run(player, '/guild motd set E2E-LOGIN-MOTD');
+    await expect(player).toHaveReceivedMessage(MSG.motdSet('E2E-LOGIN-MOTD'));
+    const member = await createPlayer({ username: guilds.playerName() });
+    await guilds.addMember(player, member, name);
+
+    const since = member.getMessageBufferIndex();
+    await member.rejoin({ clearMessages: false });
+    await guilds.run(player, `/guild kick ${member.username}`);
+    await expect(player).toHaveReceivedMessage(MSG.kickSuccess(member.username));
+
+    // Past the 100-tick delivery delay, with the buffer preserved across the rejoin.
+    await sleep(6_500);
+    const seen = member.messageBuffer.slice(since).map(stripColors).join('\n');
+    expect(seen).not.toContain('E2E-LOGIN-MOTD');
 });
 
 test('reports guild membership through the guild list and rejects guild-scoped commands elsewhere', async ({

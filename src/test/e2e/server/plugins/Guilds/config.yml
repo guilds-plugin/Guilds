@@ -54,9 +54,9 @@ guis:
       lores: []
 
 guild:
-  # MOTD on login writes into the chat buffer of every bot that joins a guild, which every
-  # multi-bot test does.
-  motd-on-login: false
+  # On, so the delayed login MOTD delivery (and its revalidation) is reachable. The MOTD is
+  # only scheduled when the guild actually has one set, so other tests see no extra output.
+  motd-on-login: true
   format:
     log-guild-chat: false
     log-ally-chat: false
