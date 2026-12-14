@@ -4,11 +4,11 @@ import { registerTeardownGuard } from '../plugins/support/teardown.js';
 // Fails this file's tests on a leaked guild: the runner only logs cleanup-finalizer errors,
 // so the guard throws the recorded failure from a spec-level afterEach instead.
 registerTeardownGuard();
-import { commandWithout } from '../plugins/support/assertions.js';
+import { commandWithout, expectReceived } from '../plugins/support/assertions.js';
 import { CREATION_COST, STARTING_BALANCE } from '../plugins/support/fixtures.js';
 import { MSG } from '../plugins/support/expected.js';
 import { guildList } from '../plugins/support/state.js';
-import { sleep, stripColors } from '../plugins/support/text.js';
+import { received, says, sleep, stripColors, waitUntil } from '../plugins/support/text.js';
 
 /**
  * Guild lifecycle: creating a guild, the confirmation prompt that gates it, every input rule that
@@ -187,6 +187,44 @@ test('deletes a guild once the prompt is confirmed', async ({ player, guilds }) 
 
     // The guild is gone from the player's point of view too, not just from the list.
     await commandWithout(player, guilds, '/guild bank balance', MSG.noGuild, MSG.bankBalance);
+});
+
+test('accepting an invite while the guild is deleted leaves no guild and no membership', async ({ player, createPlayer, guilds }) => {
+    const guild = await guilds.createGuild(player);
+    const target = await createPlayer({ username: guilds.playerName() });
+    await guilds.invite(player, target, guild);
+
+    const targetAt = target.getMessageBufferIndex();
+    // The accept and the delete race: both packets go out together, the delete needs its
+    // confirmation round-trip, and either may be handled first server-side.
+    await Promise.all([
+        guilds.run(target, `/guild accept ${guild}`),
+        (async () => {
+            await guilds.run(player, '/guild delete');
+            await expect(player).toHaveReceivedMessage(MSG.deleteWarning);
+            await guilds.confirm(player);
+        })(),
+    ]);
+    await expect(player).toHaveReceivedMessage(MSG.deleteSuccess(guild), { timeout: 15_000 });
+
+    // Exactly one accept outcome is legible: joined (then deleted with the guild) or refused
+    // because the invite died with it. Both-in-one-buffer or neither means the race was lost
+    // track of, not merely won by the other side.
+    await waitUntil(
+        () => {
+            const joined = received(target.messageBuffer, says(MSG.acceptSuccess(guild)), targetAt);
+            const refused = received(target.messageBuffer, says(MSG.acceptNotInvited), targetAt);
+            return joined !== refused ? true : undefined;
+        },
+        { timeout: 15_000, interval: 50 },
+    );
+
+    // Exact final state either way: the guild is gone and the target belongs to no guild — a
+    // join that landed first must not survive its guild's deletion.
+    expect((await guildList(player)).some(entry => entry.name === guild)).toBe(false);
+    const leaving = target.getMessageBufferIndex();
+    await guilds.run(target, '/guild leave');
+    await expectReceived(target, MSG.noGuild, leaving);
 });
 
 test('cancelling the delete prompt keeps the guild', async ({ player, guilds }) => {

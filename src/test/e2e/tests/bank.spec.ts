@@ -88,6 +88,48 @@ test('a withdrawal larger than the bank is refused and moves nothing', async ({ 
     expect(await guilds.balanceOf(player)).toBe(800);
 });
 
+test('two members withdrawing at once cannot overdraw the bank', async ({ player, createPlayer, guilds }) => {
+    const guild = await guilds.createGuild(player, { balance: 1000 });
+    await guilds.setBank(guild, 100);
+    const member = await createPlayer({ username: guilds.playerName() });
+    await guilds.addMember(player, member, guild);
+    // A plain member cannot withdraw, and neither can a Veteran; two promotions reach Officer.
+    await guilds.shiftRole(player, member, guild, 'promote');
+    await guilds.shiftRole(player, member, guild, 'promote');
+
+    const masterBefore = await guilds.balanceOf(player);
+    const memberBefore = await guilds.balanceOf(member);
+    const masterAt = player.getMessageBufferIndex();
+    const memberAt = member.getMessageBufferIndex();
+
+    // Both withdrawals go out together against a bank holding 100. Serialised server-side,
+    // exactly one may take 80; the other must be refused rather than overdrawing the bank.
+    await Promise.all([
+        guilds.run(player, '/guild bank withdraw 80'),
+        guilds.run(member, '/guild bank withdraw 80'),
+    ]);
+
+    // Exact final state, whichever packet landed first: bank 20, one balance up by 80, the other
+    // untouched. Balances are read back through the economy, not inferred from chat.
+    await expect.poll(async () => {
+        const bank = await guilds.bankOf(guild);
+        const master = await guilds.balanceOf(player);
+        const memberBalance = await guilds.balanceOf(member);
+        const settled =
+            bank === 20 &&
+            ((master === masterBefore + 80 && memberBalance === memberBefore) ||
+                (memberBalance === memberBefore + 80 && master === masterBefore));
+        return settled ? true : undefined;
+    }, { timeout: 15_000, message: 'exactly one concurrent withdrawal to land' }).toBe(true);
+
+    expect(await guilds.bankOf(guild)).toBe(20);
+    const masterWon = (await guilds.balanceOf(player)) === masterBefore + 80;
+    // The loser was told, on their own channel, that the bank could not pay.
+    const loser = masterWon ? member : player;
+    const loserAt = masterWon ? memberAt : masterAt;
+    await expectReceived(loser, MSG.notEnoughBank, loserAt);
+});
+
 test('a deposit over the tier maximum is refused', async ({ player, guilds }) => {
     const guild = await guilds.createGuild(player, { balance: 50_000 });
     await guilds.setBank(guild, 9_000);

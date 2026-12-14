@@ -7,7 +7,7 @@ registerTeardownGuard();
 import { commandWithout, expectReceived } from '../plugins/support/assertions.js';
 import { MSG } from '../plugins/support/expected.js';
 import { guildList } from '../plugins/support/state.js';
-import { stripColors } from '../plugins/support/text.js';
+import { received, says, stripColors, waitUntil } from '../plugins/support/text.js';
 
 /**
  * Invite codes: creating them, listing them, redeeming them, deleting them, running out of uses,
@@ -110,6 +110,56 @@ test('a code runs out of uses and then says so', async ({ player, createPlayer, 
     await expect(player).toHaveReceivedMessage(MSG.kickSuccess(first.username));
 
     await commandWithout(second, guilds, `/guild code redeem ${code}`, MSG.codeOut, MSG.codeJoined(guild));
+});
+
+test('two players redeeming a one-use code at once admit exactly one of them', async ({ player, createPlayer, guilds }) => {
+    const guild = await guilds.createGuild(player);
+    const created = player.getMessageBufferIndex();
+    await guilds.run(player, '/guild code create 1');
+    await expectReceived(player, MSG.codeCreated, created);
+    const code = parseCode(player.messageBuffer.slice(created).join('\n'))!;
+
+    const first = await createPlayer({ username: guilds.playerName() });
+    const second = await createPlayer({ username: guilds.playerName() });
+    const firstAt = first.getMessageBufferIndex();
+    const secondAt = second.getMessageBufferIndex();
+
+    // Both redeem packets go out together. The server serialises them, so exactly one may spend
+    // the single use: the loser is refused, on capacity or on uses depending on which check the
+    // losing packet meets second — either refusal proves it did not get in.
+    await Promise.all([
+        guilds.run(first, `/guild code redeem ${code}`),
+        guilds.run(second, `/guild code redeem ${code}`),
+    ]);
+
+    const refused = (bot: any, at: number) =>
+        received(bot.messageBuffer, says(MSG.codeOut), at) ||
+        received(bot.messageBuffer, says(MSG.acceptGuildFull), at);
+    await waitUntil(
+        () => {
+            const firstJoined = received(first.messageBuffer, says(MSG.codeJoined(guild)), firstAt);
+            const secondJoined = received(second.messageBuffer, says(MSG.codeJoined(guild)), secondAt);
+            return (firstJoined && refused(second, secondAt)) || (secondJoined && refused(first, firstAt))
+                ? true
+                : undefined;
+        },
+        { timeout: 15_000, interval: 50 },
+    );
+
+    const firstJoined = received(first.messageBuffer, says(MSG.codeJoined(guild)), firstAt);
+    const secondJoined = received(second.messageBuffer, says(MSG.codeJoined(guild)), secondAt);
+    expect(firstJoined !== secondJoined).toBe(true);
+
+    const loser = firstJoined ? second : first;
+    const loserAt = firstJoined ? secondAt : firstAt;
+    expect(refused(loser, loserAt)).toBe(true);
+
+    // Exact final state: master plus the one winner, and the loser belongs to no guild.
+    const entry = (await guildList(player)).find(item => item.name === guild)!;
+    expect(entry.memberCount).toBe(2);
+    const leaving = loser.getMessageBufferIndex();
+    await guilds.run(loser, '/guild leave');
+    await expectReceived(loser, MSG.noGuild, leaving);
 });
 
 test('a code with no uses or a negative number of uses is refused', async ({ player, guilds }) => {
