@@ -1,4 +1,5 @@
 import { expect, type PlayerWrapper, type TestContext } from '@plugwright/runner';
+import { settleBuffer } from './assertions.js';
 import { MSG } from './expected.js';
 import { guildBank, guildList, playerBalance, run, waitFor } from './state.js';
 import { amount, money, received, says, stripColors, waitUntil } from './text.js';
@@ -237,7 +238,9 @@ export function guildsFixtures(ctx: TestContext): GuildsFixtures {
 
         async confirm(player) {
             await run(player, '/guild confirm');
-            await expect(player).toHaveReceivedMessage(MSG.confirmSuccess);
+            // There is no generic success line to wait for: each action sends its own. Settling
+            // proves the server processed the confirm; call sites assert the specific outcome.
+            await settleBuffer(player);
         },
 
         async cancel(player) {

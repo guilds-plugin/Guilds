@@ -33,7 +33,6 @@ internal class CommandActions : BaseCommand() {
     @CommandPermission(Constants.BASE_PERM + "confirm")
     fun confirm(player: CommandIssuer) {
         val action = actionHandler.getAction(player.getIssuer<CommandSender>()) ?: throw ExpectationNotMet(Messages.CONFIRM__ERROR)
-        currentCommandIssuer.sendInfo(Messages.CONFIRM__SUCCESS)
         action.accept()
     }
 }
