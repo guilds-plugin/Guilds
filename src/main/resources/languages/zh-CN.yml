@@ -124,6 +124,7 @@ request:
   success: "&7[&6公会&7]&f对公会[{guild}&f]的申请已发出，请等待处理"
   incoming-request: "&7[&6公会&7]&a{player} 请求加入公会, 请输入&6/guild invite {player} &a给他们发送邀请"
   cooldown: "&7[&6公会&7]&f你在 {time} 秒内无法发送任何请求"
+  no-inviters-online: "&cNo one who can invite you to {guild} is online right now."
 error:
   already-in-guild: "&7[&6公会&7]&f你已拥有一个公会!"
   no-guild: "&7[&6公会&7]&c你还没有加入任何一个公会!"
@@ -143,6 +144,7 @@ error:
   console-command: "&7[&6公会&7]&c该操作只允许后台执行"
   transfer-same-person: "&c你无法将公会转让给一个其他公会的会长"
   player-no-exist: "&7[&6公会&7]&c未在服务器上找到该玩家"
+  action-stale: "&cThat confirmation is no longer valid. Please run the command again."
 bank:
   balance: "&a当前公会金库: {amount}"
   deposit-success: "&a{player} 存入了 {amount} 至公会银行. 现在的余额为 {total}."
@@ -259,6 +261,8 @@ ally:
   not-allied: "&7[&6公会&7]&f未找到公会!"
   already-requested: "&7[&6公会&7]&f你目前已有一个关于该公会的结盟请求!"
   max-allies: "&c您无法发送或接受盟友的请求，因为您已经拥有该等级允许的最大盟友！"
+  target-max-allies: "&c{guild} already has the max allies allowed for their tier. This alliance can't be formed!"
+  no-pending-request: "&c{guild} has no pending ally request for you to answer!"
 accept:
   not-invited: "&7[&6公会&7]&f该公会无需申请即可进入"
   guild-full: "&7[&6公会&7]&f该公会人数已满!"
@@ -298,6 +302,7 @@ codes:
   out: "&7[&6公会&7]&f邀请码已失效,请重试！"
   info: "&7[&6公会&7]&f邀请码信息:\\n&fID: &6{code}\\n&a已使用: &6{amount}\\n&a创建者: &6{creator}\\n&6使用者: &6{redeemers}"
   max: "7[&6公会&7]&f你公会中的邀请码已达上限"
+  invalid-uses: "&cAn invite code must have at least one use!"
 vaults:
   maxed: "&7[&6公会&7]&f你不能打开公会金库 因为你已拥有当前公会等级的最大金库数量"
   blacklisted: "&7[&6公会&7]&f你不能把该物品放入公会仓库,它已被列为黑名单物品"
@@ -358,6 +363,8 @@ war:
   action-bar-ready: "还有&b{amount}&a秒开始战争! 准备好!"
   winner: "&a炮火轰鸣，硝烟弥漫，遮云蔽日，惨不忍睹, 最终, &b{guild} &a的勇士们赢得了这场战争!"
   already-accepted: "&c你已经接受过了这场战争! 耐心点!"
+  target-already-challenging: "&c{guild} already has a pending war challenge. Please wait for it to finish."
+  cannot-deny-accepted: "&cYou can't deny a challenge you've already accepted!"
   already-joined: "&c您已参战！请等待战争开始！"
   removed-for-size: "&a下列玩家被移除出战争以维持两边的平衡: {players}"
   defend-cooldown: "&b{guild} &c最近已经防御过一次挑战了. 让他们休息一下以重整旗鼓吧!"
@@ -380,3 +387,5 @@ migrate:
   complete: "&a迁移数据 ({amount} 公会) 已完成，并将继续使用此新的后端直到重启。 请务必将配置中的后端更改为您在重启之前迁移到的位置！"
   warning: "&7[&6公会&7]&f重要!你正在准备迁移插件数据,迁移前,我强烈建议你备份插件数据,若途中出现意外数据将无法恢复.输入/g confirm继续,输入/g cancel取消."
   cancelled: "&7[&6公会&7]&f你已取消数据迁移"
+gui:
+  unknown-date: "Unknown"
