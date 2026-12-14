@@ -360,8 +360,9 @@ public class GuildHandler {
      * @param uuid the input ID
      * @return the output guild
      */
-    public String getNameById(@NotNull UUID uuid) {
-        return ACFBukkitUtil.removeColors(getGuild(uuid).getName());
+    @Nullable public String getNameById(@NotNull UUID uuid) {
+        final Guild guild = getGuild(uuid);
+        return guild == null ? null : ACFBukkitUtil.removeColors(guild.getName());
     }
 
     /**
@@ -1194,7 +1195,15 @@ public class GuildHandler {
      * @param commandManager the command manager
      */
     public void notifyAllies(Guild guild, PaperCommandManager commandManager) {
-        guild.getAllies().forEach(g -> getGuild(g).sendMessage(commandManager, Messages.DELETE__NOTIFY_ALLIES, "{guild}", guild.getName()));
+        // A stored ally id with no live guild (legacy or corrupt data) is skipped, never
+        // dereferenced: an NPE here would abort the deletion flows that call this before
+        // removeGuild, leaving a half-deleted guild behind.
+        guild.getAllies().forEach(id -> {
+            final Guild allyGuild = getGuild(id);
+            if (allyGuild != null) {
+                allyGuild.sendMessage(commandManager, Messages.DELETE__NOTIFY_ALLIES, "{guild}", guild.getName());
+            }
+        });
     }
 
     /**
@@ -1273,6 +1282,7 @@ public class GuildHandler {
         guild.sendMessage(formattedChatMessage);
         for (final UUID ally : guild.getAllies()) {
             final Guild alliedGuild = getGuild(ally);
+            if (alliedGuild == null) continue;
             alliedGuild.sendMessage(formattedChatMessage);
         }
         if (spies.isEmpty() && !logChat) return;

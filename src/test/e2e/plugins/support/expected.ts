@@ -187,6 +187,8 @@ export const MSG = {
     allyAlready: 'That guild is already your ally!',
     allySameGuild: "You can't send an ally invite to yourself!",
     allyNotAllied: "You can't remove a guild that isn't on your ally list!",
+    allyNoPendingRequest: (guild: string) => `${guild} has no pending ally request for you to answer!`,
+    allyTargetMax: (guild: string) => `${guild} already has the max allies allowed for their tier.`,
     allyAlreadyRequested: 'You currently already have a pending ally request to this guild',
     allyRemoved: (guild: string) => `You have removed ${guild} from your ally list!`,
     /** delete.notify-allies — what a partner is told when a guild is removed. */

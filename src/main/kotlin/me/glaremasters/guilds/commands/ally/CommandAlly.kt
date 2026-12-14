@@ -35,7 +35,14 @@ internal class CommandAlly : BaseCommand() {
     @Syntax("%guild")
     fun accept(player: Player, @Conditions("perm:perm=ADD_ALLY|NotMaxedAllies") guild: Guild, @Flags("other") target: Guild) {
         if (!guild.isAllyPending(target)) {
-            return
+            throw ExpectationNotMet(Messages.ALLY__NO_PENDING_REQUEST, "{guild}", target.name)
+        }
+
+        // The NotMaxedAllies condition only covers the accepting guild. The requesting guild
+        // may have filled its own slots since sending the invite, so both sides are checked
+        // here, before the pending request is consumed.
+        if (target.allies.size >= target.tier.maxAllies) {
+            throw ExpectationNotMet(Messages.ALLY__TARGET_MAX_ALLIES, "{guild}", target.name)
         }
 
         guild.removePendingAlly(target)
@@ -82,7 +89,7 @@ internal class CommandAlly : BaseCommand() {
     @Syntax("%guild")
     fun decline(player: Player, @Conditions("perm:perm=REMOVE_ALLY") guild: Guild, @Flags("other") target: Guild) {
         if (!guild.isAllyPending(target)) {
-            return
+            throw ExpectationNotMet(Messages.ALLY__NO_PENDING_REQUEST, "{guild}", target.name)
         }
 
         guild.removePendingAlly(target)
