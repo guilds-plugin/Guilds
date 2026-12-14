@@ -38,6 +38,10 @@ internal class CommandCode : BaseCommand() {
     @Syntax("%uses")
     @CommandPermission(Constants.CODE_PERM + "create")
     fun create(player: Player, @Conditions("perm:perm=CREATE_CODE") guild: Guild, @Default("1") uses: Int) {
+        if (uses < 1) {
+            throw ExpectationNotMet(Messages.CODES__INVALID_USES)
+        }
+
         if (guild.getActiveCheck(settingsManager.getProperty(CodeSettings.ACTIVE_CODE_AMOUNT))) {
             throw ExpectationNotMet(Messages.CODES__MAX)
         }
@@ -55,6 +59,7 @@ internal class CommandCode : BaseCommand() {
     @Syntax("%code")
     @CommandCompletion("@activeCodes")
     fun delete(player: Player, @Conditions("perm:perm=DELETE_CODE") guild: Guild, @Values("@activeCodes") @Single code: String) {
+        guild.getCode(code) ?: throw ExpectationNotMet(Messages.CODES__INVALID_CODE)
         guild.removeCode(code)
         currentCommandIssuer.sendInfo(Messages.CODES__DELETED)
     }
@@ -78,17 +83,18 @@ internal class CommandCode : BaseCommand() {
     @CommandPermission(Constants.CODE_PERM + "list")
     @Syntax("")
     fun list(player: Player, guild: Guild) {
-        if (guild.codes.isEmpty()) {
+        val codesToShow = if (settingsManager.getProperty(CodeSettings.LIST_INACTIVE_CODES)) {
+            guild.codes
+        } else {
+            guild.activeCodes
+        }
+
+        if (codesToShow.isEmpty()) {
             throw ExpectationNotMet(Messages.CODES__EMPTY)
         }
 
         currentCommandIssuer.sendInfo(Messages.CODES__LIST_HEADER)
-
-        if (settingsManager.getProperty(CodeSettings.LIST_INACTIVE_CODES)) {
-            guildHandler.handleCodeList(guilds.commandManager, player, guild.codes)
-        } else {
-            guildHandler.handleCodeList(guilds.commandManager, player, guild.activeCodes)
-        }
+        guildHandler.handleCodeList(guilds.commandManager, player, codesToShow)
     }
 
     @Subcommand("code redeem")

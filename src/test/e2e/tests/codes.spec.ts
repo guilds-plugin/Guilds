@@ -101,6 +101,27 @@ test('a code runs out of uses and then says so', async ({ player, createPlayer, 
     await commandWithout(second, guilds, `/guild code redeem ${code}`, MSG.codeOut, MSG.codeJoined(guild));
 });
 
+test('a code with no uses or a negative number of uses is refused', async ({ player, guilds }) => {
+    await guilds.createGuild(player);
+
+    await commandWithout(player, guilds, '/guild code create 0', MSG.codeInvalidUses, MSG.codeCreated);
+    await commandWithout(player, guilds, '/guild code create -3', MSG.codeInvalidUses, MSG.codeCreated);
+
+    // Neither attempt left a code behind.
+    await commandWithout(player, guilds, '/guild code list', MSG.codeEmpty, MSG.codeListHeader);
+});
+
+test('deleting a code that does not exist does not report success', async ({ player, guilds }) => {
+    await guilds.createGuild(player);
+
+    // ACF may refuse this at the @Values check or the handler may refuse it; either way no
+    // deletion success is reported and no code is created out of thin air.
+    const since = player.getMessageBufferIndex();
+    await guilds.run(player, '/guild code delete NOSUCHC');
+    await expect(player).toHaveReceivedMessage(/specify one of|does not seem to exist/, { since });
+    await expect(player).not.toHaveReceivedMessage(MSG.codeDeleted, { since });
+});
+
 test('a guild cannot hold more active codes than the configured limit', async ({ player, guilds }) => {
     await guilds.createGuild(player);
 
