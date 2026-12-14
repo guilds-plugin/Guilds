@@ -1,8 +1,11 @@
 import com.diffplug.gradle.spotless.FormatExtension
 import com.diffplug.gradle.spotless.SpotlessExtension
 import com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar
+import me.drownek.plugwright.PlugwrightTestTask
+import me.drownek.plugwright.api.ConfigValue
 import me.drownek.plugwright.local.LocalEnvironmentSpec
 import me.drownek.plugwright.local.LocalMode
+import me.drownek.plugwright.local.PaperProvisionTask
 import org.gradle.language.jvm.tasks.ProcessResources
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
@@ -598,6 +601,13 @@ plugwright {
 
     environments {
         create("local", LocalMode) {
+            // The full suite in one server; `plugwrightTestLocal` (and the matrix task over
+            // this single environment) keeps covering everything. The shards below are not
+            // matrix environments: the plugin's parallel matrix executor fails to launch
+            // runners in 3.0.0 and snapshots env ports before they can be set (see the
+            // per-env task wiring in afterEvaluate), so shards run as concurrent
+            // plugwrightTestLocala/plugwrightTestLocalb invocations instead.
+            includeInMatrix.set(true)
             minecraftVersion.set(
                 providers.gradleProperty("e2eMinecraftVersion").getOrElse("1.21.8")
             )
@@ -631,7 +641,90 @@ plugwright {
                 local("guilds")
             }
         }
+
+        /*
+         * Parallel shards: the suite split by spec file across two local environments, each
+         * with its own run directory, ports and reports. Files are balanced by measured
+         * duration — homes and cooldowns are the slow files — not merely by count.
+         *
+         * `excludeTests` matches test names, and the lists are derived from the spec files
+         * here rather than written out: rename a test or add one and the shards follow, with
+         * no list to keep in step. A name that exists in both shards (three do) is excluded
+         * by neither, so those tests run in both shards instead of vanishing from the suite.
+         */
+        val shardFiles = mapOf(
+            "locala" to listOf("homes", "cooldowns", "alliances", "codes", "admin", "language"),
+            "localb" to listOf("gui", "membership", "lifecycle", "bank", "chat", "roles"),
+        )
+
+        fun shardTestNames(files: List<String>): Set<String> =
+            files.flatMap { name ->
+                Regex("""test\('([^']*)'""")
+                    .findAll(file("src/test/e2e/tests/$name.spec.ts").readText())
+                    .map { it.groupValues[1] }
+            }.toSet()
+
+        val shardNames = shardFiles.mapValues { (_, files) -> shardTestNames(files) }
+
+        fun shardExcludes(env: String): List<String> {
+            val own = shardNames.getValue(env)
+            val other = shardNames.entries.first { it.key != env }.value
+            return (other - own).sorted()
+        }
+
+        create("locala", LocalMode) {
+            minecraftVersion.set(
+                providers.gradleProperty("e2eMinecraftVersion").getOrElse("1.21.8")
+            )
+            acceptEula.set(true)
+            // Shards run two servers at once; the runs that measured this heap cap passed
+            // every spec file under -Xmx1500M.
+            jvmArgs.set(listOf("-Xmx1500M"))
+            port.set(25731)
+            rconPort.set(26181)
+            includeInMatrix.set(false)
+            excludeTests.set(shardExcludes("locala"))
+            downloadPlugins {
+                url("https://github.com/MilkBowl/Vault/releases/download/1.7.3/Vault.jar")
+                url("https://cdn.modrinth.com/data/hXiIvTyT/versions/nY6VN1XH/EssentialsX-2.22.0.jar")
+                url("https://cdn.modrinth.com/data/Vebnzrzj/versions/b0mk8uS6/LuckPerms-Bukkit-5.5.71.jar")
+            }
+            writeFiles {
+                file("plugins/Guilds/config.yml", file("src/test/e2e/server/plugins/Guilds/config.yml"))
+                file("plugins/Guilds/tiers.yml", file("src/test/e2e/server/plugins/Guilds/tiers.yml"))
+                file("plugins/Guilds/buffs.yml", file("src/test/e2e/server/plugins/Guilds/buffs.yml"))
+            }
+            plugins {
+                local("guilds")
+            }
+        }
+
+        create("localb", LocalMode) {
+            minecraftVersion.set(
+                providers.gradleProperty("e2eMinecraftVersion").getOrElse("1.21.8")
+            )
+            acceptEula.set(true)
+            jvmArgs.set(listOf("-Xmx1500M"))
+            port.set(25732)
+            rconPort.set(26182)
+            includeInMatrix.set(false)
+            excludeTests.set(shardExcludes("localb"))
+            downloadPlugins {
+                url("https://github.com/MilkBowl/Vault/releases/download/1.7.3/Vault.jar")
+                url("https://cdn.modrinth.com/data/hXiIvTyT/versions/nY6VN1XH/EssentialsX-2.22.0.jar")
+                url("https://cdn.modrinth.com/data/Vebnzrzj/versions/b0mk8uS6/LuckPerms-Bukkit-5.5.71.jar")
+            }
+            writeFiles {
+                file("plugins/Guilds/config.yml", file("src/test/e2e/server/plugins/Guilds/config.yml"))
+                file("plugins/Guilds/tiers.yml", file("src/test/e2e/server/plugins/Guilds/tiers.yml"))
+                file("plugins/Guilds/buffs.yml", file("src/test/e2e/server/plugins/Guilds/buffs.yml"))
+            }
+            plugins {
+                local("guilds")
+            }
+        }
     }
+
 }
 
 /*
@@ -649,22 +742,56 @@ afterEvaluate {
         })
     }
 
-    val localRunDir = (plugwright.environments.get("local")!!.spec as LocalEnvironmentSpec)
-        .runDir.get().asFile
-    val properties = File(localRunDir, "server.properties")
-    val serverProperties = tasks.register("e2eServerPropertiesLocal") {
-        outputs.file(properties)
-        doLast {
-            val existing = if (properties.exists()) properties.readText() else ""
-            val kept = existing.lines().filterNot { it.trim().startsWith("allow-flight=") }
-            properties.parentFile.mkdirs()
-            properties.writeText((kept + "allow-flight=true").joinToString("\n", postfix = "\n"))
+    // Every environment gets the same allow-flight fix on its own run directory: matrix
+    // shards provision in parallel, and a bot that cannot fly is kicked for falling out of
+    // the world the settle helpers teleport it into.
+    for (envName in listOf("local", "locala", "localb")) {
+        val runDir = (plugwright.environments.get(envName)!!.spec as LocalEnvironmentSpec)
+            .runDir.get().asFile
+        val properties = File(runDir, "server.properties")
+        // The empty suffix keeps the historical task name for the primary environment.
+        val suffix = envName.removePrefix("local").replaceFirstChar { it.uppercase() }
+        val taskSuffix = envName.replaceFirstChar { it.uppercase() }
+        val serverProperties = tasks.register("e2eServerProperties$suffix") {
+            outputs.file(properties)
+            doLast {
+                val existing = if (properties.exists()) properties.readText() else ""
+                val kept = existing.lines().filterNot { it.trim().startsWith("allow-flight=") }
+                properties.parentFile.mkdirs()
+                properties.writeText((kept + "allow-flight=true").joinToString("\n", postfix = "\n"))
+            }
         }
-    }
-    tasks.named("plugwrightProvisionLocal").configure {
-        dependsOn(serverProperties)
-    }
-    serverProperties.configure {
-        mustRunAfter(tasks.named("plugwrightCleanLocal"))
+        tasks.named("plugwrightProvision$taskSuffix").configure {
+            dependsOn(serverProperties)
+        }
+        serverProperties.configure {
+            mustRunAfter(tasks.named("plugwrightClean$taskSuffix"))
+        }
+        // The plugin snapshots each env's ports before the build script's plugwright block
+        // runs, so the port setters above never reach the provision task or the generated
+        // runner config (both fall back to the defaults, and the shards would collide on
+        // them). Set the ports on the tasks themselves, where they are actually read.
+        val envPorts = mapOf("locala" to (25731 to 26181), "localb" to (25732 to 26182))
+        val ports = envPorts[envName]
+        if (ports != null) {
+            tasks.named<PaperProvisionTask>("plugwrightProvision$taskSuffix") {
+                port.set(ports.first)
+                rconPort.set(ports.second)
+            }
+            tasks.named<PlugwrightTestTask>("plugwrightTest$taskSuffix") {
+                // Snapshot the plugin's config once and set a corrected copy: mapping the
+                // property onto itself is circular, and the snapshot is only spec-derived
+                // paths and flags, all known at configuration time.
+                val snapshot = environmentConfig.get()
+                environmentConfig.set(
+                    ConfigValue.Obj(
+                        snapshot.entries + mapOf(
+                            "port" to ConfigValue.Num(ports.first),
+                            "rconPort" to ConfigValue.Num(ports.second),
+                        ),
+                    ),
+                )
+            }
+        }
     }
 }
