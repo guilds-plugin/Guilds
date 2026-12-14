@@ -63,6 +63,12 @@ test('a code can be redeemed and puts the player in the guild', async ({ player,
 
     const entry = (await guildList(joiner)).find(item => item.name === guild)!;
     expect(entry.memberCount).toBe(2);
+
+    // Tier 1 grants guilds.command.admin, which the default group denies and which the joiner
+    // only receives from the redeem path's permission grants. The joiner never rejoins, so
+    // reaching this admin command proves the permissions landed in the redeeming session,
+    // not at next login. awaitEffect polls because Vault grants apply asynchronously.
+    await guilds.awaitEffect(joiner, `/guild admin motd ${guild}`, MSG.motdNotSet);
 });
 
 test('an invalid code is refused', async ({ player, createPlayer, guilds }) => {
@@ -131,6 +137,26 @@ test('code information is restricted by role', async ({ player, createPlayer, gu
 
     await commandWithout(member, guilds, `/guild code info ${code}`, MSG.roleNoPermission, 'Invite Code Information');
     await commandWithout(member, guilds, `/guild code delete ${code}`, MSG.roleNoPermission, MSG.codeDeleted);
+});
+
+test('redeeming a code respects the join cooldown', async ({ player, createPlayer, guilds }) => {
+    const guild = await guilds.createGuild(player);
+    const created = player.getMessageBufferIndex();
+    await guilds.run(player, '/guild code create 5');
+    await expectReceived(player, MSG.codeCreated, created);
+    const code = parseCode(player.messageBuffer.slice(created).join('\n'))!;
+
+    const joiner = await createPlayer({ username: guilds.playerName() });
+    const joining = joiner.getMessageBufferIndex();
+    await guilds.run(joiner, `/guild code redeem ${code}`);
+    await expectReceived(joiner, MSG.codeJoined(guild), joining);
+
+    // Leaving sets the join cooldown, exactly as it does for accepting an invite.
+    await guilds.run(joiner, '/guild leave');
+    await guilds.confirm(joiner);
+    await expect(joiner).toHaveReceivedMessage(MSG.leaveSuccess);
+
+    await commandWithout(joiner, guilds, `/guild code redeem ${code}`, MSG.acceptCooldown, MSG.codeJoined(guild));
 });
 
 test('redeeming a code is refused for a player who already has a guild', async ({ player, createPlayer, guilds }) => {
