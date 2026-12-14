@@ -198,6 +198,7 @@ export const MSG = {
     codeJoined: (guild: string) => `You've successfully joined ${guild} using an invite code!`,
     codeOut: 'That invite code is all out of uses!',
     codeMax: 'You already have too many active invite codes in your guild!',
+    codeInvalidUses: 'An invite code must have at least one use!',
 
     // motd
     motdNotSet: 'Your guild currently does not have a MOTD set',
