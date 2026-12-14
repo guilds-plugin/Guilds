@@ -169,14 +169,16 @@ test('the info GUI shows the home and teleports to it', async ({ player, guilds 
         }
     }
 
-    await player.teleport(ELSEWHERE.x, ELSEWHERE.y, ELSEWHERE.z);
+    await teleportAndSettle(player, ELSEWHERE.x, ELSEWHERE.y, ELSEWHERE.z);
+    await settleStrictly(player);
 
     // guis.guild-info.home-teleport is enabled in the staged config, so clicking the home button
     // goes through the same code path as /guild home.
     const handle = await openGui(player, '/guild info', GUI.info);
     await handle.locator(item => stripColors(item.displayName).includes('Guild Home')).click({ timeout: 10_000 });
 
-    await expect(player).toBeNear(home.x, home.y, home.z, { tolerance: 1.5 });
+    // The InfoGUI home button has no warmup bypass, so this waits out the staged 5s warmup.
+    await expect(player).toBeNear(home.x, home.y, home.z, { tolerance: 1.5, timeout: 15_000 });
 });
 
 test('a player in no guild cannot use the home commands', async ({ createPlayer, guilds }) => {
@@ -211,4 +213,157 @@ test('the home cooldown is per player, not per guild', async ({ player, createPl
     await expectReceived(other, MSG.sethomeSuccess, setting);
 
     await expectNeverSeen(other, MSG.sethomeCooldown);
+});
+
+/**
+ * Warmup scenarios. Warmup is enabled in the staged config, but the default group carries
+ * guilds.warmup.bypass, so only an actor whose bypass is revoked here actually waits. The
+ * revocation is witnessed through an unrelated admin node (the teardown idiom in fixtures),
+ * never by probing /guild home: a failed probe would teleport immediately and burn the
+ * 15s home cooldown, closing the very window under test.
+ */
+async function stripWarmupBypass(guilds: any, actor: any, guild: string): Promise<void> {
+    await guilds.revoke(actor, 'guilds.warmup.bypass');
+    await guilds.grant(actor, 'guilds.command.admin');
+    await guilds.awaitEffect(actor, `/guild admin motd ${guild}`, MSG.motdNotSet);
+    await guilds.revoke(actor, 'guilds.command.admin');
+}
+
+/**
+ * Waits until the bot is genuinely stationary in 3D. teleportAndSettle tolerates slow drift
+ * (0.1 block per poll), which can still carry a bot over the 1-block warmup threshold during
+ * a 5s window, so warmup scenarios settle strictly first.
+ */
+async function settleStrictly(player: any): Promise<void> {
+    const start = Date.now();
+    let stillSince = Date.now();
+    let previous = player.bot.entity.position.clone();
+    while (Date.now() - start < 15_000) {
+        await sleep(200);
+        const current = player.bot.entity.position;
+        if (current.distanceTo(previous) > 0.01) {
+            stillSince = Date.now();
+            previous = current.clone();
+        }
+        if (Date.now() - stillSince >= 1_000) return;
+    }
+    throw new Error(`${player.username} never came to rest for the warmup scenario`);
+}
+
+async function warmupActor(player: any, createPlayer: any, guilds: any) {
+    const guild = await guilds.createGuild(player);
+    await guilds.setBank(guild, SETHOME_COST);
+    const home = await teleportAndSettle(player, HOME.x, HOME.y, HOME.z);
+    await guilds.run(player, '/guild sethome');
+    await expect(player).toHaveReceivedMessage(MSG.sethomeSuccess);
+
+    const member = await createPlayer({ username: guilds.playerName() });
+    await guilds.addMember(player, member, guild);
+    const away = await teleportAndSettle(member, ELSEWHERE.x, ELSEWHERE.y, ELSEWHERE.z);
+    await stripWarmupBypass(guilds, member, guild);
+    await settleStrictly(member);
+    return { guild, member, home, away };
+}
+
+function distanceFrom(player: any, x: number, y: number, z: number): number {
+    const p = player.bot.entity.position;
+    return Math.hypot(p.x - x, p.y - y, p.z - z);
+}
+
+test('a warmup teleport completes when nothing interrupts it', async ({ player, createPlayer, guilds }) => {
+    const { member, home } = await warmupActor(player, createPlayer, guilds);
+    try {
+        const going = member.getMessageBufferIndex();
+        await guilds.run(member, '/guild home');
+        await expectReceived(member, MSG.homeWarmup, going);
+        await expectReceived(member, MSG.homeTeleported, going, 15_000);
+        await expect(member).toBeNear(home.x, home.y, home.z, { tolerance: 1.5, timeout: 15_000 });
+    } finally {
+        await guilds.grant(member, 'guilds.warmup.bypass');
+    }
+});
+
+test('moving during warmup cancels the teleport', async ({ player, createPlayer, guilds }) => {
+    const { member, home, away } = await warmupActor(player, createPlayer, guilds);
+    try {
+        const going = member.getMessageBufferIndex();
+        await guilds.run(member, '/guild home');
+        await expectReceived(member, MSG.homeWarmup, going);
+
+        await member.teleport(away.x + 20, away.y, away.z);
+        await expectReceived(member, MSG.homeCancelled, going, 15_000);
+        expect(distanceFrom(member, home.x, home.y, home.z)).toBeGreaterThan(10);
+    } finally {
+        await guilds.grant(member, 'guilds.warmup.bypass');
+    }
+});
+
+test('changing world during warmup cancels instead of throwing', async ({ player, createPlayer, guilds }) => {
+    const { member, home } = await warmupActor(player, createPlayer, guilds);
+    try {
+        const going = member.getMessageBufferIndex();
+        await guilds.run(member, '/guild home');
+        await expectReceived(member, MSG.homeWarmup, going);
+
+        await guilds.console(`execute as ${member.username} in minecraft:the_nether run minecraft:tp @s 0 90 0`);
+        await expectReceived(member, MSG.homeCancelled, going, 15_000);
+        expect(distanceFrom(member, home.x, home.y, home.z)).toBeGreaterThan(10);
+    } finally {
+        await guilds.grant(member, 'guilds.warmup.bypass');
+    }
+});
+
+test('being kicked during warmup cancels the teleport', async ({ player, createPlayer, guilds }) => {
+    const { member, home } = await warmupActor(player, createPlayer, guilds);
+    try {
+        const going = member.getMessageBufferIndex();
+        await guilds.run(member, '/guild home');
+        await expectReceived(member, MSG.homeWarmup, going);
+
+        await guilds.run(player, `/guild kick ${member.username}`);
+        await expectReceived(member, MSG.homeCancelled, going, 15_000);
+        expect(distanceFrom(member, home.x, home.y, home.z)).toBeGreaterThan(10);
+    } finally {
+        await guilds.grant(member, 'guilds.warmup.bypass');
+    }
+});
+
+test('deleting the home during warmup reports that no home is set', async ({ player, createPlayer, guilds }) => {
+    const { member, home } = await warmupActor(player, createPlayer, guilds);
+    try {
+        const going = member.getMessageBufferIndex();
+        await guilds.run(member, '/guild home');
+        await expectReceived(member, MSG.homeWarmup, going);
+
+        const deleting = player.getMessageBufferIndex();
+        await guilds.run(player, '/guild delhome');
+        await expectReceived(player, MSG.sethomeDeleted, deleting);
+
+        await expectReceived(member, MSG.homeNoHomeSet, going, 15_000);
+        expect(distanceFrom(member, home.x, home.y, home.z)).toBeGreaterThan(10);
+    } finally {
+        await guilds.grant(member, 'guilds.warmup.bypass');
+    }
+});
+
+test('disconnecting during warmup does not teleport after reconnecting past the window', async ({ player, createPlayer, guilds }) => {
+    const { member, home } = await warmupActor(player, createPlayer, guilds);
+    try {
+        const going = member.getMessageBufferIndex();
+        await guilds.run(member, '/guild home');
+        await expectReceived(member, MSG.homeWarmup, going);
+
+        await guilds.console(`kick ${member.username}`);
+        await sleep(7_000);
+
+        await member.rejoin({ clearMessages: false });
+        await sleep(1_000);
+        expect(distanceFrom(member, home.x, home.y, home.z)).toBeGreaterThan(10);
+        await sleep(1_500);
+        const seen = member.messageBuffer.slice(going).map(stripColors).join('\n');
+        expect(seen).not.toContain(MSG.homeTeleported);
+        expect(seen).not.toContain(MSG.homeCancelled);
+    } finally {
+        await guilds.grant(member, 'guilds.warmup.bypass');
+    }
 });

@@ -18,6 +18,7 @@ import me.glaremasters.guilds.messages.Messages
 import me.glaremasters.guilds.utils.EconomyUtils
 import me.glaremasters.guilds.utils.GuiUtils
 import me.glaremasters.guilds.utils.StringUtils
+import org.bukkit.Bukkit
 import org.bukkit.entity.Player
 import java.util.concurrent.TimeUnit
 
@@ -96,23 +97,44 @@ class InfoGUI(private val guilds: Guilds, private val settingsManager: SettingsM
                 manager.getCommandIssuer(player).sendInfo(Messages.HOME__NO_HOME_SET)
                 return@setAction
             }
-            val teleportingTo = guild.home.asLocation
+            val uuid = player.uniqueId
             if (settingsManager.getProperty(CooldownSettings.WU_HOME_ENABLED)) {
                 val initial = player.location
                 val delay = settingsManager.getProperty(CooldownSettings.WU_HOME)
                 manager.getCommandIssuer(player).sendInfo(Messages.HOME__WARMUP, "{amount}", delay.toString())
                 Guilds.newChain<Any>().delay(delay, TimeUnit.SECONDS).sync {
-                    val curr = player.location
-                    if (initial.distance(curr) > 1) {
-                        guilds.commandManager.getCommandIssuer(player).sendInfo(Messages.HOME__CANCELLED)
+                    val online = Bukkit.getPlayer(uuid) ?: return@sync
+                    val issuer = guilds.commandManager.getCommandIssuer(online)
+
+                    val current = guildHandler.getGuildByPlayerId(uuid)
+                    if (current?.id != guild.id) {
+                        issuer.sendInfo(Messages.HOME__CANCELLED)
+                        return@sync
+                    }
+
+                    val freshHome = current.home
+                    if (freshHome == null) {
+                        issuer.sendInfo(Messages.HOME__NO_HOME_SET)
+                        return@sync
+                    }
+
+                    val dest = freshHome.asLocation
+                    val curr = online.location
+                    if (curr.world != initial.world || initial.distance(curr) > 1) {
+                        issuer.sendInfo(Messages.HOME__CANCELLED)
+                    } else if (dest.world != null && online.teleport(dest)) {
+                        issuer.sendInfo(Messages.HOME__TELEPORTED)
                     } else {
-                        player.teleport(teleportingTo)
-                        guilds.commandManager.getCommandIssuer(player).sendInfo(Messages.HOME__TELEPORTED)
+                        issuer.sendInfo(Messages.HOME__CANCELLED)
                     }
                 }.execute()
             } else {
-                player.teleport(teleportingTo)
-                manager.getCommandIssuer(player).sendInfo(Messages.HOME__TELEPORTED)
+                val dest = guild.home.asLocation
+                if (dest.world != null && player.teleport(dest)) {
+                    manager.getCommandIssuer(player).sendInfo(Messages.HOME__TELEPORTED)
+                } else {
+                    manager.getCommandIssuer(player).sendInfo(Messages.HOME__CANCELLED)
+                }
             }
             cooldownHandler.addCooldown(player, cooldownName, settingsManager.getProperty(CooldownSettings.HOME), TimeUnit.SECONDS)
         }

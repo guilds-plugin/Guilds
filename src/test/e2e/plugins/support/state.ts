@@ -46,7 +46,7 @@ const allowance = new WeakMap<PlayerWrapper, number>();
 
 /** Why a bot's connection ended, once it has. Keyed per bot. */
 const disconnectedBecause = new WeakMap<PlayerWrapper, string>();
-const watched = new WeakSet<PlayerWrapper>();
+const watchedBots = new WeakMap<PlayerWrapper, unknown>();
 
 /**
  * Records when a bot's connection ends, so a later command can say so instead of silently vanishing.
@@ -57,15 +57,21 @@ const watched = new WeakSet<PlayerWrapper>();
  * timeouts that otherwise look like unrelated assertion failures.
  */
 function watchConnection(player: PlayerWrapper): void {
-    if (watched.has(player)) return;
-    watched.add(player);
-
     const bot = player.bot as unknown as {
         on(event: string, handler: (...args: any[]) => void): void;
     };
-    bot.on('end', (reason: unknown) => disconnectedBecause.set(player, reasonText(reason)));
-    bot.on('kicked', (reason: unknown) => disconnectedBecause.set(player, reasonText(reason)));
-    bot.on('error', (reason: unknown) => disconnectedBecause.set(player, reasonText(reason)));
+    if (watchedBots.get(player) === bot) return;
+    watchedBots.set(player, bot);
+
+    // A rejoined bot is a new connection under the same wrapper: the previous bot's ending must
+    // not poison every later command, so watching the new bot clears the recorded reason.
+    disconnectedBecause.delete(player);
+    const note = (reason: unknown) => {
+        if (player.bot === bot) disconnectedBecause.set(player, reasonText(reason));
+    };
+    bot.on('end', note);
+    bot.on('kicked', note);
+    bot.on('error', note);
 }
 
 function reasonText(reason: unknown): string {

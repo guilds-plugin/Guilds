@@ -42,8 +42,12 @@ internal class CommandAdminHome : BaseCommand() {
     @Syntax("%guild")
     fun home(player: Player, @Flags("other") guild: Guild) {
         val home = guild.home ?: throw ExpectationNotMet(Messages.HOME__NO_HOME_SET)
-        player.teleport(home.asLocation)
-        currentCommandIssuer.sendInfo(Messages.ADMIN__HOME, "{guild}", guild.name)
+        val dest = home.asLocation
+        if (dest.world != null && player.teleport(dest)) {
+            currentCommandIssuer.sendInfo(Messages.ADMIN__HOME, "{guild}", guild.name)
+        } else {
+            currentCommandIssuer.sendInfo(Messages.HOME__CANCELLED)
+        }
     }
 
     @Subcommand("admin sethome")

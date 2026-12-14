@@ -88,10 +88,11 @@ timers:
     join: 15
   warmups:
     home:
-      # Off, so /guild home teleports immediately and the suite can assert on the bot's
-      # actual position rather than on a stand-still timer.
-      enabled: false
-      time: 3
+      # On, so the warmup cancellation branches are reachable. The default group is granted
+      # guilds.warmup.bypass in plugins/guilds.ts, so ordinary home teleports stay immediate;
+      # only tests that revoke the bypass for one actor exercise the timer.
+      enabled: true
+      time: 5
 
 codes:
   length: 7

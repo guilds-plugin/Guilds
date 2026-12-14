@@ -162,6 +162,8 @@ export const MSG = {
     sethomeCooldown: 'You must wait at least',
     homeNoHomeSet: 'No home set!',
     homeTeleported: "You've teleported to your guild home!",
+    homeWarmup: 'You will be teleported in',
+    homeCancelled: 'Teleportation cancelled!',
     homeCooldown: 'You must wait at least',
 
     // chat channels
