@@ -825,8 +825,13 @@ public class GuildHandler {
      * @return list of online members
      */
     public List<Player> getOnlineInviters(Guild guild) {
-        List<GuildMember> members = guild.getOnlineMembers().stream().filter(m -> m.getRole().hasPerm(GuildRolePerm.INVITE)).collect(Collectors.toList());
-        return members.stream().map(GuildMember::getAsPlayer).collect(Collectors.toList());
+        List<Player> inviters = new ArrayList<>();
+        for (GuildMember member : guild.getMembers()) {
+            if (!member.getRole().hasPerm(GuildRolePerm.INVITE)) continue;
+            Player player = Bukkit.getPlayer(member.getUuid());
+            if (player != null) inviters.add(player);
+        }
+        return inviters;
     }
 
     /**

@@ -26,7 +26,6 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
@@ -163,8 +162,13 @@ public class ChallengeHandler {
      * @return list of online war people
      */
     public List<Player> getOnlineDefenders(@NotNull Guild guild) {
-        List<GuildMember> members = guild.getOnlineMembers().stream().filter(m -> m.getRole().hasPerm(GuildRolePerm.INITIATE_WAR)).collect(Collectors.toList());
-        return members.stream().map(m -> Bukkit.getPlayer(m.getUuid())).filter(Objects::nonNull).collect(Collectors.toList());
+        List<Player> defenders = new ArrayList<>();
+        for (GuildMember member : guild.getMembers()) {
+            if (!member.getRole().hasPerm(GuildRolePerm.INITIATE_WAR)) continue;
+            Player player = Bukkit.getPlayer(member.getUuid());
+            if (player != null) defenders.add(player);
+        }
+        return defenders;
     }
 
     /**
