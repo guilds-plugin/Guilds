@@ -35,18 +35,20 @@ internal class CommandAdminRemovePlayer : BaseCommand() {
     fun remove(player: Player, target: String) {
         val user = Bukkit.getOfflinePlayer(target)
         val guild = guildHandler.getGuild(user) ?: throw ExpectationNotMet(Messages.ERROR__GUILD_NO_EXIST)
+
+        // Checked before the kick event fires and before anything is mutated. Removing the master
+        // used to leave guildMaster pointing at somebody who is no longer a member, after which
+        // every later read of it threw and the guild could never be transferred to anyone again.
+        // Firing first also let a cancelling listener mask this error.
+        if (guild.isMaster(user)) {
+            throw ExpectationNotMet(Messages.ADMIN__CANT_REMOVE_MASTER, "{player}", user.name ?: name, "{guild}", guild.name)
+        }
+
         val event = GuildKickEvent(player, guild, user, GuildKickEvent.Cause.ADMIN_KICKED)
         Bukkit.getPluginManager().callEvent(event)
 
         if (event.isCancelled) {
             return
-        }
-
-        // Checked before anything is mutated. Removing the master used to leave guildMaster
-        // pointing at somebody who is no longer a member, after which every later read of it threw
-        // and the guild could never be transferred to anyone again.
-        if (guild.isMaster(user)) {
-            throw ExpectationNotMet(Messages.ADMIN__CANT_REMOVE_MASTER, "{player}", user.name ?: name, "{guild}", guild.name)
         }
 
         ClaimUtils.kickMember(user, player, guild, settingsManager)
