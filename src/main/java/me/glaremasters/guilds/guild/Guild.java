@@ -184,8 +184,8 @@ public class Guild {
      * @param guildHandler guild handler
      */
     public void addMember(OfflinePlayer player, GuildHandler guildHandler) {
+        if (getMember(player.getUniqueId()) != null) return;
         GuildMember member = new GuildMember(player.getUniqueId(), guildHandler.getLowestGuildRole());
-        if (members.contains(member)) return;
         removeInvitedMember(member.getUuid());
         members.add(member);
         member.setJoinDate(System.currentTimeMillis());
@@ -196,6 +196,7 @@ public class Guild {
      * @param guildMember
      */
     public void addMemberByCode(GuildMember guildMember) {
+        if (guildMember == null || getMember(guildMember.getUuid()) != null) return;
         members.add(guildMember);
     }
 
@@ -216,13 +217,14 @@ public class Guild {
             return false;
         }
 
-        if (guildMember.equals(guildMaster)) {
+        if (guildMaster != null && guildMember.getUuid().equals(guildMaster.getUuid())) {
             LoggingUtils.severe("Refused to remove the guild master (" + guildMember.getUuid()
                     + ") from " + getName() + ". Transfer the guild first, or remove the guild itself.");
             return false;
         }
 
-        return members.remove(guildMember);
+        GuildMember existing = getMember(guildMember.getUuid());
+        return existing != null && members.remove(existing);
     }
 
     /**
