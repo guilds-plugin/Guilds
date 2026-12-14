@@ -188,9 +188,33 @@ test('a negative amount is refused', async ({ player, guilds }) => {
         player,
         guilds,
         '/guild bank deposit -50',
-        MSG.notEnoughMoney,
+        MSG.invalidAmount,
         MSG.depositSuccess(player.username, '-50'),
     );
+    expect(await guilds.bankOf(guild)).toBe(100);
+    expect(await guilds.balanceOf(player)).toBe(1_000 - CREATION_COST - 100);
+});
+
+test('a zero or non-finite amount is refused', async ({ player, guilds }) => {
+    const guild = await guilds.createGuild(player, { balance: 1000 });
+    await guilds.setBank(guild, 100);
+
+    for (const amount of ['0', '0.001', '-0.001', 'Infinity', '1e309', 'NaN']) {
+        await commandWithout(
+            player,
+            guilds,
+            `/guild bank deposit ${amount}`,
+            MSG.invalidAmount,
+            MSG.depositSuccess(player.username, amount),
+        );
+        await commandWithout(
+            player,
+            guilds,
+            `/guild bank withdraw ${amount}`,
+            MSG.invalidAmount,
+            MSG.withdrawSuccess(player.username, amount),
+        );
+    }
     expect(await guilds.bankOf(guild)).toBe(100);
     expect(await guilds.balanceOf(player)).toBe(1_000 - CREATION_COST - 100);
 });

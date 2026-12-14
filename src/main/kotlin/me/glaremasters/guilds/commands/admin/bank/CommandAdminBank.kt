@@ -41,11 +41,11 @@ internal class CommandAdminBank : BaseCommand() {
     @Syntax("%guild %amount")
     @CommandCompletion("@guilds")
     fun deposit(issuer: CommandIssuer, @Flags("other") guild: Guild, amount: Double) {
-        if (!amount.isFinite() || amount <= 0) {
+        val rounded = amount.rounded()
+
+        if (!rounded.isFinite() || rounded <= 0) {
             throw ExpectationNotMet(Messages.SYNTAX__AMOUNT)
         }
-
-        val rounded = amount.rounded()
 
         val total = guild.balance + rounded
 
@@ -59,11 +59,11 @@ internal class CommandAdminBank : BaseCommand() {
     @Syntax("%guild %amount")
     @CommandCompletion("@guilds")
     fun withdraw(issuer: CommandIssuer, @Flags("other") guild: Guild, amount: Double) {
-        if (!amount.isFinite() || amount <= 0) {
+        val rounded = amount.rounded()
+
+        if (!rounded.isFinite() || rounded <= 0) {
             throw ExpectationNotMet(Messages.SYNTAX__AMOUNT)
         }
-
-        val rounded = amount.rounded()
 
         val total = guild.balance - rounded
 
