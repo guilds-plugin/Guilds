@@ -10,6 +10,7 @@ import org.bukkit.Bukkit
 import org.bukkit.event.EventHandler
 import org.bukkit.event.Listener
 import org.bukkit.event.player.PlayerJoinEvent
+import org.bukkit.event.player.PlayerQuitEvent
 import org.bukkit.event.player.PlayerRespawnEvent
 
 class PlayerListener(private val guilds: Guilds, private val settingsManager: SettingsManager, private val guildHandler: GuildHandler, private val permission: Permission) : Listener {
@@ -61,6 +62,14 @@ class PlayerListener(private val guilds: Guilds, private val settingsManager: Se
     fun PlayerJoinEvent.onPermCheck() {
         guildHandler.addGuildPerms(permission, player)
         guildHandler.addRolePerm(permission, player)
+    }
+
+    @EventHandler
+    fun PlayerQuitEvent.onQuit() {
+        // Pending confirmations are session-scoped: retry rights (e.g. topping up the bank
+        // and confirming an upgrade again) end at disconnect, and a stale action must not
+        // stay confirmable after relogging into a changed guild state.
+        guilds.actionHandler.removeAction(player)
     }
 
     @EventHandler
