@@ -130,6 +130,52 @@ class GuildRemoveMemberTest {
     }
 
     @Test
+    @DisplayName("a distinct copy of the master is still refused")
+    void distinctMasterCopyIsRefused() {
+        // After deserialization guildMaster and the member list entry are separate instances with
+        // the same UUID. Identity comparison let this copy through and removed the master.
+        final GuildMember loadedMaster = new GuildMember(master.getUuid(), MASTER);
+
+        assertFalse(guild.removeMember(loadedMaster));
+        assertTrue(guild.getMembers().contains(master), "the master must stay in the member list");
+        assertEquals(2, guild.getMembers().size());
+    }
+
+    @Test
+    @DisplayName("a distinct copy of an ordinary member removes the stored member")
+    void distinctOrdinaryCopyIsRemoved() {
+        final GuildMember loadedOfficer = new GuildMember(officer.getUuid(), MEMBER);
+
+        assertTrue(guild.removeMember(loadedOfficer));
+        assertFalse(guild.getMembers().contains(officer));
+        assertEquals(1, guild.getMembers().size());
+    }
+
+    @Test
+    @DisplayName("adding a player who is already a member does not duplicate them")
+    void addMemberDoesNotDuplicate() {
+        final OfflinePlayer asPlayer = Mockito.mock(OfflinePlayer.class);
+        Mockito.when(asPlayer.getUniqueId()).thenReturn(officer.getUuid());
+        final GuildHandler handler = Mockito.mock(GuildHandler.class);
+        Mockito.when(handler.getLowestGuildRole()).thenReturn(MEMBER);
+
+        guild.addMember(asPlayer, handler);
+
+        assertEquals(2, guild.getMembers().size());
+        assertSame(officer, guild.getMember(officer.getUuid()));
+        assertSame(OFFICER, officer.getRole(), "the existing member keeps their role");
+    }
+
+    @Test
+    @DisplayName("adding a member by code who is already a member does not duplicate them")
+    void addMemberByCodeDoesNotDuplicate() {
+        guild.addMemberByCode(new GuildMember(officer.getUuid(), MEMBER));
+
+        assertEquals(2, guild.getMembers().size());
+        assertSame(officer, guild.getMember(officer.getUuid()));
+    }
+
+    @Test
     @DisplayName("an OfflinePlayer who is not in the guild reports false")
     void unknownPlayerIsNotRemoved() {
         final OfflinePlayer stranger = Mockito.mock(OfflinePlayer.class);
