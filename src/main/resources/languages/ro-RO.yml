@@ -124,6 +124,7 @@ request:
   success: "&aAi solocitati cu succest o invitatie de la {guild}"
   incoming-request: "&a{player} cere sa se alature breslei. Trimite-i o invitatie folosind /guild invite {player}!"
   cooldown: "You can't send another request for {time} seconds."
+  no-inviters-online: "&cNo one who can invite you to {guild} is online right now."
 error:
   already-in-guild: "&cDeja apartii unei bresle!"
   no-guild: "&cNu esti in nicio breasla!"
@@ -143,6 +144,7 @@ error:
   console-command: "&cSorry, this command can only be preformed by the console."
   transfer-same-person: "&cSorry, you can't transfer a guild to the same person that is already the leader of that guild!"
   player-no-exist: "&cSorry, it doesn't look like that player has ever been on the server before!"
+  action-stale: "&cThat confirmation is no longer valid. Please run the command again."
 bank:
   balance: "&aBanca breslei tale are o balanta de {amount}."
   deposit-success: "&a{player} has just deposited {amount} into the Guild Bank. Your new total is {total}."
@@ -259,6 +261,8 @@ ally:
   not-allied: "&cNu poti elimina o Breasla care nu se afla pe lista de aliati!"
   already-requested: "&cAi deja o cerere de alianta in asteptare catre aceasta breasla!"
   max-allies: "&cYou can't send or accept ally requests because you already have the max allies allowed for your tier!"
+  target-max-allies: "&c{guild} already has the max allies allowed for their tier. This alliance can't be formed!"
+  no-pending-request: "&c{guild} has no pending ally request for you to answer!"
 accept:
   not-invited: "&cAceasta Breasla este privata / nu ai primit o invitatie."
   guild-full: "&cAceasta Breasla este plina!"
@@ -298,6 +302,7 @@ codes:
   out: "&cAcel cod de invitatie nu mai poate fi utilizat! Te rog incearca altul!"
   info: "&aInformatii pentru Codul de Invitatie\n&aID: &6{code}\n&aUtilizari: &6{amount}\n&aCreator: &6{creator}\n&aActivari: &6{redeemers}"
   max: "&cAi deja mult prea multe coduri de invitatie in Breasla ta!"
+  invalid-uses: "&cAn invite code must have at least one use!"
 vaults:
   maxed: "&cNu poti deschide acest seif deoarece detii numarul maxim de seifuri pentru nivelul Breslei tale !"
   blacklisted: "&cYou can't put that item in your Guild Vault because it is blacklisted!"
@@ -358,6 +363,8 @@ war:
   action-bar-ready: "&b{amount} &aseconds left until the war starts! Prepare yourselves!"
   winner: "&aThe battle was rough... blood was shed... tears were present... but in the end, the mighty warriors of &b{guild} &awon the battle!"
   already-accepted: "&cYou can't accept a challenge you've already accepted! Be patient!"
+  target-already-challenging: "&c{guild} already has a pending war challenge. Please wait for it to finish."
+  cannot-deny-accepted: "&cYou can't deny a challenge you've already accepted!"
   already-joined: "&cYou have already joined this war! Wait for it to start!"
   removed-for-size: "&aThe following player(s) have been removed from the war in order to keep each side even: {players}"
   defend-cooldown: "&b{guild} &chas already defended themselves in the arena recently. Let them regain their strength and challenge them another time!"
@@ -380,3 +387,5 @@ migrate:
   complete: "&aMigration of data ({amount} guilds) has been completed and will continue to use this new backend until being rebooted. Make sure to change your backend in the config to what you migrated to before you reboot!"
   warning: "&bImportant! &cYou are about to migrate ALL your plugin data. It is HIGHLY suggested that you make a backup of ALL data before doing this. If you lose your data, it can NOT be recovered. Are you sure you would like to continue? Type /guilds confirm to continue or /guilds cancel to cancel!"
   cancelled: "&aYou've successfully cancelled the migration of data!"
+gui:
+  unknown-date: "Unknown"
