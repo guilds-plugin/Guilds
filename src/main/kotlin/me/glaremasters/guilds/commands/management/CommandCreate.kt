@@ -90,6 +90,21 @@ internal class CommandCreate : BaseCommand() {
         currentCommandIssuer.sendInfo(Messages.CREATE__WARNING, "{amount}", EconomyUtils.format(cost))
         actionHandler.addAction(player, object : ConfirmAction {
             override fun accept() {
+                // Eligibility is rechecked at confirmation time, not just when the pending
+                // creation was made: the player may have joined a guild since, and another
+                // guild may have taken the name in between.
+                if (guildHandler.getGuild(player) != null) {
+                    throw ExpectationNotMet(Messages.ERROR__ALREADY_IN_GUILD)
+                }
+
+                if (GuildInputValidator.isNameTaken(name, guildHandler.guilds.values)) {
+                    throw ExpectationNotMet(Messages.CREATE__GUILD_NAME_TAKEN)
+                }
+
+                if (settingsManager.getProperty(GuildSettings.BLACKLIST_TOGGLE) && guildHandler.blacklistCheck(name, settingsManager)) {
+                    throw ExpectationNotMet(Messages.ERROR__BLACKLIST)
+                }
+
                 if (!EconomyUtils.hasEnough(currentCommandManager, economy, player, cost)) {
                     throw ExpectationNotMet(Messages.ERROR__NOT_ENOUGH_MONEY)
                 }
@@ -134,8 +149,14 @@ internal class CommandCreate : BaseCommand() {
                     return
                 }
 
+                if (cost > 0) {
+                    val response = economy.withdrawPlayer(player, cost)
+                    if (response == null || !response.transactionSuccess()) {
+                        throw ExpectationNotMet(Messages.ERROR__NOT_ENOUGH_MONEY)
+                    }
+                }
+
                 guildHandler.addGuild(guild)
-                economy.withdrawPlayer(player, cost)
                 currentCommandIssuer.sendInfo(Messages.CREATE__SUCCESSFUL, "{guild}", guild.name)
 
                 guildHandler.addToMemberCache(player.uniqueId, guild.id)

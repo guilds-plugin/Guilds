@@ -80,7 +80,9 @@ test('a Bukkit permission node can close a command the role allows', async ({ pl
     expect(await roleOf(player, member.username)).toBe(ROLE.officer);
 
     // Withdrawing zero moves no money, and is gated by the same node — so it can stand in for a
-    // real withdrawal while waiting for LuckPerms' change to reach the client.
+    // real withdrawal while waiting for LuckPerms' change to reach the client. The handler
+    // refuses a zero amount, which is fine: reaching the handler at all proves the node arrived,
+    // because ACF's permission check runs first.
     const probe = '/guild bank withdraw 0';
 
     await guilds.revoke(member, 'guilds.command.bank.withdraw');
@@ -96,7 +98,7 @@ test('a Bukkit permission node can close a command the role allows', async ({ pl
     expect(await guilds.bankOf(guild)).toBe(500);
 
     await guilds.grant(member, 'guilds.command.bank.withdraw');
-    await guilds.awaitEffect(member, probe, MSG.withdrawSuccess(member.username, '0'));
+    await guilds.awaitEffect(member, probe, MSG.invalidAmount);
 
     const granted = member.getMessageBufferIndex();
     await guilds.run(member, '/guild bank withdraw 10');

@@ -74,6 +74,8 @@ export const MSG = {
 
     // error
     notEnoughMoney: 'you do not have enough money to do that',
+    /** syntax.amount — the placeholder text Guilds sends for a non-finite or non-positive bank amount. */
+    invalidAmount: '<amount>',
     alreadyInGuild: "You're already in a guild!",
     noGuild: "You're not in a guild!",
     roleNoPermission: 'Your role is not high enough to do that!',

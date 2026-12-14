@@ -46,18 +46,15 @@ internal class CommandBank : BaseCommand() {
     @CommandPermission(Constants.BANK_PERM + "deposit")
     @Syntax("%amount")
     fun deposit(player: Player, @Conditions("perm:perm=DEPOSIT_MONEY") guild: Guild, amount: Double) {
-        if (amount.isNaN()) {
+        val rounded = amount.rounded()
+
+        if (!rounded.isFinite() || rounded <= 0.0) {
             throw ExpectationNotMet(Messages.SYNTAX__AMOUNT)
         }
 
         val balance = guild.balance
-        val rounded = amount.rounded()
         val total = rounded + balance
         val tier = guild.tier
-
-        if (rounded < 0) {
-            throw ExpectationNotMet(Messages.ERROR__NOT_ENOUGH_MONEY)
-        }
 
         if (!EconomyUtils.hasEnough(currentCommandManager, economy, player, rounded)) {
             throw ExpectationNotMet(Messages.ERROR__NOT_ENOUGH_MONEY)
@@ -74,7 +71,11 @@ internal class CommandBank : BaseCommand() {
             return
         }
 
-        economy.withdrawPlayer(player, rounded)
+        val response = economy.withdrawPlayer(player, rounded)
+        if (response == null || !response.transactionSuccess()) {
+            throw ExpectationNotMet(Messages.ERROR__NOT_ENOUGH_MONEY)
+        }
+
         guild.balance = total
         guild.sendMessage(currentCommandManager, Messages.BANK__DEPOSIT_SUCCESS, "{player}", player.name,
                 "{amount}", EconomyUtils.format(rounded), "{total}", EconomyUtils.format(guild.balance))
@@ -85,15 +86,13 @@ internal class CommandBank : BaseCommand() {
     @CommandPermission(Constants.BANK_PERM + "withdraw")
     @Syntax("%amount")
     fun withdraw(player: Player, @Conditions("perm:perm=WITHDRAW_MONEY") guild: Guild, amount: Double) {
-        if (amount.isNaN()) {
-            throw ExpectationNotMet(Messages.SYNTAX__AMOUNT)
-        }
-        val bal = guild.balance
         val rounded = amount.rounded()
 
-        if (rounded < 0) {
-            throw ExpectationNotMet(Messages.ERROR__NOT_ENOUGH_MONEY)
+        if (!rounded.isFinite() || rounded <= 0.0) {
+            throw ExpectationNotMet(Messages.SYNTAX__AMOUNT)
         }
+
+        val bal = guild.balance
 
         if (bal < rounded) {
             throw ExpectationNotMet(Messages.BANK__NOT_ENOUGH_BANK)
@@ -106,8 +105,12 @@ internal class CommandBank : BaseCommand() {
             return
         }
 
+        val response = economy.depositPlayer(player, rounded)
+        if (response == null || !response.transactionSuccess()) {
+            throw ExpectationNotMet(Messages.ERROR__NOT_ENOUGH_MONEY)
+        }
+
         guild.balance = bal - rounded
-        economy.depositPlayer(player, rounded)
         guild.sendMessage(currentCommandManager, Messages.BANK__WITHDRAWAL_SUCCESS, "{player}", player.name,
                 "{amount}", EconomyUtils.format(rounded), "{total}", EconomyUtils.format(guild.balance))
     }
