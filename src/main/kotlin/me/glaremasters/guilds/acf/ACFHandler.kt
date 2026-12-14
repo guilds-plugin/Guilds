@@ -172,11 +172,17 @@ class ACFHandler(private val plugin: Guilds, private val commandManager: PaperCo
         }
         commandManager.commandCompletions.registerCompletion("vaultAmount") { c ->
             val guild = guildHandler.getGuild(c.player) ?: return@registerCompletion null
-            if (guild.vaults == null) {
-                return@registerCompletion null
-            }
-            val list = guildHandler.vaults[guild] ?: return@registerCompletion null
-            (1 until list.size).map(Any::toString)
+            val amount = guildHandler.getGuildTier(guild.tier.level)?.vaultAmount ?: 0
+            (1..amount).map(Any::toString)
+        }
+        commandManager.commandCompletions.registerCompletion("vaultAmountAdmin") { c ->
+            val guild = c.getContextValue(Guild::class.java, 1) ?: return@registerCompletion emptyList()
+            val amount = guildHandler.getGuildTier(guild.tier.level)?.vaultAmount ?: 0
+            (1..amount).map(Any::toString)
+        }
+        commandManager.commandCompletions.registerCompletion("inviteablePlayers") { c ->
+            val guild = guildHandler.getGuild(c.player) ?: return@registerCompletion emptyList()
+            Bukkit.getOnlinePlayers().filter { guildHandler.getGuild(it) == null && !guild.checkIfInvited(it) && c.player.canSee(it) }.mapNotNull { it.name }
         }
     }
 

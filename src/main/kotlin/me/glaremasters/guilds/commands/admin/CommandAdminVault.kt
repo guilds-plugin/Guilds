@@ -26,7 +26,7 @@ internal class CommandAdminVault : BaseCommand() {
     @Subcommand("admin vault")
     @Description("{@@descriptions.admin-vault}")
     @CommandPermission(Constants.ADMIN_PERM)
-    @CommandCompletion("@guilds")
+    @CommandCompletion("@guilds @vaultAmountAdmin")
     @Syntax("%guild %optional %vault-number")
     fun vault(player: Player, @Flags("other") guild: Guild, @Optional vaultNumber: Int?) {
         // Same behaviour as /guilds vault: no number opens the picker, a number opens that vault

@@ -2,6 +2,7 @@ package me.glaremasters.guilds.commands.gui
 
 import co.aikar.commands.BaseCommand
 import co.aikar.commands.annotation.CommandAlias
+import co.aikar.commands.annotation.CommandCompletion
 import co.aikar.commands.annotation.CommandPermission
 import co.aikar.commands.annotation.Conditions
 import co.aikar.commands.annotation.Dependency
@@ -62,6 +63,7 @@ internal class CommandGUI : BaseCommand() {
 
     @Subcommand("vault")
     @Description("{@@descriptions.vault}")
+    @CommandCompletion("@vaultAmount")
     @Syntax("%optional %vault-number")
     @CommandPermission(Constants.BASE_PERM + "vault")
     fun vault(player: Player, @Conditions("perm:perm=OPEN_VAULT") guild: Guild, @Optional vaultNumber: Int?) {
