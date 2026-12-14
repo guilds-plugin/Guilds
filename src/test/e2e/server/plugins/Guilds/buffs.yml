@@ -73,3 +73,30 @@ guild-buffs:
         enabled: false
         commands:
         - ''
+
+    # Negative price on purpose: purchases of this buff must be refused before any charge,
+    # effect, cooldown or command runs. Free buffs (price 0) remain valid.
+    - identifier: 'broken'
+      locked:
+        name: '&7Locked: Broken'
+        material: BARRIER
+        lore:
+        - '&cRequires &7guilds.test.buff'
+        - '&aCost » &7$-10'
+      unlocked:
+        name: '&a&lBroken Bargain'
+        material: BARRIER
+        lore:
+        - '&aCost » &7$-10'
+      price: -10.0
+      effects:
+      - 'FAST_DIGGING;0;60'
+      permission: guilds.test.buff
+      clicker:
+        enabled: true
+        commands:
+        - 'say BROKEN_CLICKER_RAN {player}'
+      guild:
+        enabled: true
+        commands:
+        - 'say BROKEN_GUILD_RAN {player}'
