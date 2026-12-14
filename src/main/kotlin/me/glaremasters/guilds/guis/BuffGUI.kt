@@ -12,6 +12,8 @@ import me.glaremasters.guilds.cooldowns.Cooldown
 import me.glaremasters.guilds.cooldowns.CooldownHandler
 import me.glaremasters.guilds.exte.addBottom
 import me.glaremasters.guilds.guild.Guild
+import me.glaremasters.guilds.guild.GuildHandler
+import me.glaremasters.guilds.guild.GuildRolePerm
 import me.glaremasters.guilds.messages.Messages
 import me.glaremasters.guilds.utils.EconomyUtils
 import me.glaremasters.guilds.utils.GuiUtils
@@ -22,7 +24,12 @@ import org.bukkit.entity.Player
 import org.bukkit.potion.PotionEffect
 import java.util.concurrent.TimeUnit
 
-class BuffGUI(private val buffConfig: SettingsManager, private val cooldownHandler: CooldownHandler) {
+class BuffGUI(private val buffConfig: SettingsManager, private val cooldownHandler: CooldownHandler, private val guildHandler: GuildHandler?) {
+
+    // Compatibility constructor from before the guild handler was needed for click-time
+    // revalidation. Without a handler the registered-guild identity check is skipped, but
+    // membership, role permission, tier and live-config checks still run against the guild.
+    constructor(buffConfig: SettingsManager, cooldownHandler: CooldownHandler) : this(buffConfig, cooldownHandler, null)
 
     fun get(player: Player, guild: Guild, manager: PaperCommandManager): PaginatedGui {
         val name = buffConfig.getProperty(GuildBuffSettings.GUI_NAME)
@@ -62,45 +69,92 @@ class BuffGUI(private val buffConfig: SettingsManager, private val cooldownHandl
         buffs.forEach { buff ->
             val access = player.hasPermission(buff.permission)
             val item = if (access) GuiUtils.createItem(buff.unlocked.material, buff.unlocked.name, buff.unlocked.lore) else GuiUtils.createItem(buff.locked.material, buff.locked.name, buff.locked.lore)
-            val cost = buff.price
             val guiItem = GuiItem(item)
             guiItem.setAction { event ->
-                val buffEvent = GuildBuffEvent(player, guild, buff)
+                event.isCancelled = true
+
+                val current = validatePurchase(buff, player, guild, manager) ?: return@setAction
+
+                // Fired only after every validation passes, with a copy the purchase never
+                // reads back: listeners can veto, but mutating event.buff cannot rewrite the
+                // shared configuration or change this purchase's price, effects or commands.
+                val buffEvent = GuildBuffEvent(player, guild, copyOf(current))
                 Bukkit.getPluginManager().callEvent(buffEvent)
 
                 if (buffEvent.isCancelled) {
                     return@setAction
                 }
 
-                event.isCancelled = true
+                // A listener may have spent the balance, revoked access or changed the guild
+                // while handling the event, so eligibility is re-derived before charging.
+                val validated = validatePurchase(buff, player, guild, manager) ?: return@setAction
 
-                if (!access) {
-                    manager.getCommandIssuer(player).sendInfo(Messages.ERROR__BUFF_NO_PERMISSION)
-                    return@setAction
-                }
-
-                if (cooldownHandler.hasCooldown(cooldownName, guild.id)) {
-                    manager.getCommandIssuer(player).sendInfo(Messages.ERROR__BUFF_COOLDOWN, "{amount}", cooldownHandler.getRemaining(cooldownName, guild.id).toString())
-                    return@setAction
-                }
-                if (!EconomyUtils.hasEnough(guild.balance, cost)) {
-                    manager.getCommandIssuer(player).sendInfo(Messages.BANK__NOT_ENOUGH_BANK)
-                    return@setAction
-                }
-                if (!buffConfig.getProperty(GuildBuffSettings.BUFF_STACKING) && !player.activePotionEffects.isEmpty()) {
-                    return@setAction
-                }
-                guild.balance -= cost
-                getBuffEffects(buff.effects).forEach { effect ->
+                guild.balance -= validated.price
+                getBuffEffects(validated.effects).forEach { effect ->
                     guild.addPotion(effect)
                 }
                 cooldownHandler.addCooldown(guild, cooldownName, buffConfig.getProperty(GuildBuffSettings.COOLDOWN), TimeUnit.SECONDS)
-                runCommands(buff.clicker.enabled, buff.clicker.commands, listOf(player), player, buff)
-                runCommands(buff.guild.enabled, buff.guild.commands, guild.onlineAsPlayers, player, buff)
+                runCommands(validated.clicker.enabled, validated.clicker.commands, listOf(player), player, validated)
+                runCommands(validated.guild.enabled, validated.guild.commands, guild.onlineAsPlayers, player, validated)
             }
             gui.addItem(guiItem)
         }
     }
+
+    /**
+     * Re-derives purchase eligibility from current state and returns the live buff to buy, or
+     * null when the purchase must not proceed. Denial messages are sent for the cases that had
+     * them before (permission, cooldown, bank funds); membership, tier loss, a removed or
+     * repriced buff and an invalid configured price abort silently.
+     */
+    private fun validatePurchase(displayed: GuildBuff, player: Player, guild: Guild, manager: PaperCommandManager): GuildBuff? {
+        if (guildHandler != null && guildHandler.getGuild(guild.id) !== guild) {
+            return null
+        }
+        if (guild.tier?.isUseBuffs != true || !guild.memberHasPermission(player, GuildRolePerm.ACTIVATE_BUFF)) {
+            return null
+        }
+
+        val current = buffConfig.getProperty(GuildBuffSettings.BUFFS)?.firstOrNull { it.identifier == displayed.identifier } ?: return null
+
+        if (!current.price.isFinite() || current.price < 0) {
+            LoggingUtils.warn("Ignoring buff purchase for '${current.identifier}': configured price ${current.price} is negative or not finite.")
+            return null
+        }
+        // The price on screen no longer matches live config (a reload changed it since this
+        // GUI was built): refuse rather than charge a price the buyer never saw.
+        if (current.price != displayed.price) {
+            return null
+        }
+
+        if (!player.hasPermission(current.permission)) {
+            manager.getCommandIssuer(player).sendInfo(Messages.ERROR__BUFF_NO_PERMISSION)
+            return null
+        }
+
+        val cooldownName = Cooldown.Type.Buffs.name
+        if (cooldownHandler.hasCooldown(cooldownName, guild.id)) {
+            manager.getCommandIssuer(player).sendInfo(Messages.ERROR__BUFF_COOLDOWN, "{amount}", cooldownHandler.getRemaining(cooldownName, guild.id).toString())
+            return null
+        }
+        if (!EconomyUtils.hasEnough(guild.balance, current.price)) {
+            manager.getCommandIssuer(player).sendInfo(Messages.BANK__NOT_ENOUGH_BANK)
+            return null
+        }
+        if (!buffConfig.getProperty(GuildBuffSettings.BUFF_STACKING) && !player.activePotionEffects.isEmpty()) {
+            return null
+        }
+
+        return current
+    }
+
+    private fun copyOf(buff: GuildBuff): GuildBuff = buff.copy(
+        locked = buff.locked.copy(lore = buff.locked.lore.toList()),
+        unlocked = buff.unlocked.copy(lore = buff.unlocked.lore.toList()),
+        effects = buff.effects.toList(),
+        clicker = buff.clicker.copy(commands = buff.clicker.commands.toList()),
+        guild = buff.guild.copy(commands = buff.guild.commands.toList())
+    )
 
     private fun getBuffEffects(effects: List<String>): Set<PotionEffect> {
         val potions = mutableSetOf<PotionEffect>()

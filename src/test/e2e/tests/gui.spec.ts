@@ -366,6 +366,106 @@ test('a buff can be bought once the permission is granted', async ({ player, gui
     }).toBeGreaterThan(0);
 });
 
+test('revoking the buff permission while the GUI is open refuses the purchase', async ({ player, guilds }) => {
+    const guild = await guilds.createGuild(player);
+    await guilds.setBank(guild, 500);
+    await guilds.grant(player, 'guilds.test.buff');
+
+    const handle = await awaitGuiItem(
+        player,
+        '/guild buff',
+        GUI.buffs,
+        item => stripColors(item.displayName) === 'Substance of the Redmod Graff',
+    );
+
+    await guilds.revoke(player, 'guilds.test.buff');
+
+    // Witness the revocation reaching the client before clicking the still-open GUI: cycle an
+    // unrelated admin node and wait for its effect, the teardown idiom in fixtures. LuckPerms
+    // recalculates the player as a whole, so once the later grant has landed, the earlier
+    // revocation is in effect too. Without this the click can race the recalculation and buy
+    // the buff legitimately.
+    await guilds.grant(player, 'guilds.command.admin');
+    await guilds.awaitEffect(player, `/guild admin motd ${guild}`, MSG.motdNotSet);
+    await guilds.revoke(player, 'guilds.command.admin');
+
+    const clicking = player.getMessageBufferIndex();
+    await handle
+        .locator(item => stripColors(item.displayName) === 'Substance of the Redmod Graff')
+        .click({ timeout: 10_000 });
+    await expectReceived(player, MSG.buffNoPermission, clicking);
+    expect(await guilds.bankOf(guild)).toBe(500);
+});
+
+test('a buff with a negative configured price cannot be bought', async ({ player, guilds }) => {
+    const guild = await guilds.createGuild(player);
+    await guilds.setBank(guild, 500);
+    await guilds.grant(player, 'guilds.test.buff');
+
+    const handle = await awaitGuiItem(
+        player,
+        '/guild buff',
+        GUI.buffs,
+        item => stripColors(item.displayName) === 'Broken Bargain',
+    );
+
+    const clicking = player.getMessageBufferIndex();
+    await handle
+        .locator(item => stripColors(item.displayName) === 'Broken Bargain')
+        .click({ timeout: 10_000 });
+    await sleep(1_500);
+
+    expect(await guilds.bankOf(guild)).toBe(500);
+    expect(Object.keys(player.bot.entity.effects ?? {}).length).toBe(0);
+    const seen = player.messageBuffer.slice(clicking).map(stripColors).join('\n');
+    expect(seen).not.toContain('BROKEN_CLICKER_RAN');
+    expect(seen).not.toContain('BROKEN_GUILD_RAN');
+
+    // No cooldown was consumed either: reopen the GUI and wait for the unlocked haste item
+    // (which also witnesses the granted permission reaching the client), then buy it.
+    const reopened = await awaitGuiItem(
+        player,
+        '/guild buff',
+        GUI.buffs,
+        item => stripColors(item.displayName) === 'Substance of the Redmod Graff',
+    );
+    await reopened
+        .locator(item => stripColors(item.displayName) === 'Substance of the Redmod Graff')
+        .click({ timeout: 10_000 });
+    await expect.poll(async () => await guilds.bankOf(guild), {
+        timeout: 10_000,
+        message: 'the haste buff should still be buyable after the refused purchase',
+    }).toBe(450);
+});
+
+test('an ex-master cannot buy a buff from a stale GUI after transferring ownership', async ({ player, createPlayer, guilds }) => {
+    const guild = await guilds.createGuild(player);
+    await guilds.setBank(guild, 500);
+    const member = await createPlayer({ username: guilds.playerName() });
+    await guilds.addMember(player, member, guild);
+    await guilds.grant(player, 'guilds.test.buff');
+
+    const handle = await awaitGuiItem(
+        player,
+        '/guild buff',
+        GUI.buffs,
+        item => stripColors(item.displayName) === 'Substance of the Redmod Graff',
+    );
+
+    // Only the master role carries ACTIVATE_BUFF by default, and the transfer swaps the
+    // ex-master down to the member's old role, so the stale GUI no longer authorizes them.
+    await guilds.run(player, `/guild transfer ${member.username}`);
+    await expect(player).toHaveReceivedMessage(MSG.transferSuccess);
+
+    await handle
+        .locator(item => stripColors(item.displayName) === 'Substance of the Redmod Graff')
+        .click({ timeout: 10_000 });
+    await sleep(1_500);
+
+    expect(await guilds.bankOf(guild)).toBe(500);
+    expect(Object.keys(player.bot.entity.effects ?? {}).length).toBe(0);
+});
+
 test('a buff the guild bank cannot pay for is refused', async ({ player, guilds }) => {
     const guild = await guilds.createGuild(player);
     await guilds.setBank(guild, 100);
