@@ -50,6 +50,14 @@ import java.util.stream.Stream;
 
 public class GuildHandler {
 
+    /**
+     * Shared chain serialising every asynchronous Vault permission write. Separate chains run
+     * concurrently on the taskchain cached thread pool, so back-to-back writes (add then
+     * remove for the same node, or two tier upgrades) could land in the wrong order and leave
+     * stale nodes behind. One named shared chain executes strictly in submission order.
+     */
+    private static final String VAULT_PERM_CHAIN = "vault-permissions";
+
     private final Guilds guildsPlugin;
     private final SettingsManager settingsManager;
     private final Map<UUID, Guild> guilds = new HashMap<>();
@@ -918,7 +926,7 @@ public class GuildHandler {
      */
     public void removePerms(final Permission permission, final OfflinePlayer offlinePlayer, final List<String> nodes) {
         if (settingsManager.getProperty(PluginSettings.RUN_VAULT_ASYNC)) {
-            Guilds.newChain().async(() -> removePermsNow(permission, offlinePlayer, nodes)).execute();
+            Guilds.newSharedChain(VAULT_PERM_CHAIN).async(() -> removePermsNow(permission, offlinePlayer, nodes)).execute();
         } else {
             removePermsNow(permission, offlinePlayer, nodes);
         }
@@ -932,7 +940,7 @@ public class GuildHandler {
      */
     public void addPerms(final Permission permission, final OfflinePlayer offlinePlayer, final List<String> nodes) {
         if (settingsManager.getProperty(PluginSettings.RUN_VAULT_ASYNC)) {
-            Guilds.newChain().async(() -> addPermsNow(permission, offlinePlayer, nodes)).execute();
+            Guilds.newSharedChain(VAULT_PERM_CHAIN).async(() -> addPermsNow(permission, offlinePlayer, nodes)).execute();
         } else {
             addPermsNow(permission, offlinePlayer, nodes);
         }
@@ -1002,7 +1010,7 @@ public class GuildHandler {
         }
         final List<OfflinePlayer> members = guild.getAllAsPlayers();
         if (settingsManager.getProperty(PluginSettings.RUN_VAULT_ASYNC)) {
-            Guilds.newChain().async(() -> members.forEach(member -> applyTierPermsTo(permission, member, revoke, grant))).execute();
+            Guilds.newSharedChain(VAULT_PERM_CHAIN).async(() -> members.forEach(member -> applyTierPermsTo(permission, member, revoke, grant))).execute();
         } else {
             members.forEach(member -> applyTierPermsTo(permission, member, revoke, grant));
         }
