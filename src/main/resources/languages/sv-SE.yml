@@ -124,6 +124,7 @@ request:
   success: "&aDu har lyckats begära en inbjudan från {guild}"
   incoming-request: "&a{player} begär att gå med i guilden. Skicka en inbjudan till dem genom att göra /guild bjuda in {player}!"
   cooldown: "Du kan inte skicka en annan begäran i {time} sekunder."
+  no-inviters-online: "&cNo one who can invite you to {guild} is online right now."
 error:
   already-in-guild: "&cDu är redan i en guild!"
   no-guild: "&cDu är inte i en guild!"
@@ -143,6 +144,7 @@ error:
   console-command: "&cSorry, this command can only be preformed by the console."
   transfer-same-person: "&cSorry, you can't transfer a guild to the same person that is already the leader of that guild!"
   player-no-exist: "&cSorry, it doesn't look like that player has ever been on the server before!"
+  action-stale: "&cThat confirmation is no longer valid. Please run the command again."
 bank:
   balance: "&aYour guild's bank has a balance of {amount}."
   deposit-success: "&a{player} has just deposited {amount} into the Guild Bank. Your new total is {total}."
@@ -259,6 +261,8 @@ ally:
   not-allied: "&cYou can't remove a guild that isn't on your ally list!"
   already-requested: "&cYou currently already have a pending ally request to this guild!"
   max-allies: "&cYou can't send or accept ally requests because you already have the max allies allowed for your tier!"
+  target-max-allies: "&c{guild} already has the max allies allowed for their tier. This alliance can't be formed!"
+  no-pending-request: "&c{guild} has no pending ally request for you to answer!"
 accept:
   not-invited: "&cThis guild is private / you haven't received an invite from the guild."
   guild-full: "&cThis guild is full!"
@@ -298,6 +302,7 @@ codes:
   out: "&cThat invite code is all out of uses! Please try another one!"
   info: "&aInvite Code Information:\n&aID: &6{code}\n&aUses: &6{amount}\n&aCreator: &6{creator}\n&aRedeemers: &6{redeemers}"
   max: "&cYou already have too many active invite codes in your guild!"
+  invalid-uses: "&cAn invite code must have at least one use!"
 vaults:
   maxed: "&cYou can't open this vault because you already have the max amount of vaults for your Guild Tier!"
   blacklisted: "&cYou can't put that item in your Guild Vault because it is blacklisted!"
@@ -358,6 +363,8 @@ war:
   action-bar-ready: "&b{amount} &asekunder kvar tills kriget börjar! Förbered er!"
   winner: "&aStriden var grov... blod skjutits... tårar... men i slutändan, de mäktiga krigarna av &b{guild} &avann striden!"
   already-accepted: "&cDu kan inte acceptera en utmaning som du redan har accepterat! Ha tålamod!"
+  target-already-challenging: "&c{guild} already has a pending war challenge. Please wait for it to finish."
+  cannot-deny-accepted: "&cYou can't deny a challenge you've already accepted!"
   already-joined: "&cYou have already joined this war! Wait for it to start!"
   removed-for-size: "&aFöljande spelare har tagits bort från kriget för att hålla varje sida jämn: {players}"
   defend-cooldown: "&b{guild} &char försvarat sig redan på arenan nyligen. Låt dem återfå sin styrka och utmana dem en annan gång!"
@@ -380,3 +387,5 @@ migrate:
   complete: "&aMigration av data ({amount} guilds) har slutförts och kommer att fortsätta att använda denna nya backend tills den startas om. Se till att ändra din backend i konfigurationen till vad du migrerade till innan du startar om!"
   warning: "&bViktigt! &cDu håller på att migrera ALL din plugindata. Det är HÖGST rekommenderat att du gör en säkerhetskopia av ALL din data före du gör detta. Om du förlorar din data, kan det INTE återställas. Är du säker att du vill fortsätta? Skriv /guilds confirm för att fortsätta eller /guilds cancel för att avbryta!"
   cancelled: "&aDu har avbrutit migreringen av data!"
+gui:
+  unknown-date: "Unknown"
