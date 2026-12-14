@@ -406,7 +406,14 @@ export function guildsFixtures(ctx: TestContext): GuildsFixtures {
             if (!stripColors(output).includes('Another command is being executed')) return output;
             await new Promise(resolve => setTimeout(resolve, 150));
         }
-        return output;
+        // Exhausting the retries used to return the queued output as if the command had run, so a
+        // grant that never landed read as a later permission failure instead — and tests that
+        // re-grant in a finally block could leave state behind with nothing said. Fail here, at
+        // the command that was dropped, with what LuckPerms last answered.
+        throw new Error(
+            `LuckPerms did not run "${command}" after ${attempts} attempts; ` +
+            `its last answer was: ${stripColors(output).trim()}`,
+        );
     };
 
     ctx.cleanup(async () => {

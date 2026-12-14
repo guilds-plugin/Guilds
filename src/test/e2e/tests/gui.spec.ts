@@ -12,6 +12,7 @@ import {
     GUI,
     awaitGui,
     awaitGuiItem,
+    awaitServerProcessed,
     closeGui,
     clickSlot,
     containerItems,
@@ -25,6 +26,7 @@ import {
     openGui,
     openItems,
     ownItemWindowSlot,
+    platformAt,
     playerInventoryStart,
     teleportAndSettle,
 } from '../plugins/support/state.js';
@@ -407,18 +409,32 @@ test('a buff with a negative configured price cannot be bought', async ({ player
     await guilds.setBank(guild, 500);
     await guilds.grant(player, 'guilds.test.buff');
 
-    const handle = await awaitGuiItem(
-        player,
-        '/guild buff',
-        GUI.buffs,
-        item => stripColors(item.displayName) === 'Broken Bargain',
-    );
+    // Capture the item the click will land on. `awaitGuiItem` waiting for the exact unlocked name
+    // already witnesses the grant reaching the client — a locked buff renders as "Locked: Broken"
+    // and would never match — but the purchase must also be refused for its price, not for a
+    // missing permission or a cooldown left over from elsewhere. On a fresh guild there is no
+    // cooldown to inherit, and the assertions on the captured item pin the click to the unlocked,
+    // negatively priced entry, so the only remaining reason to refuse is the price.
+    let broken: ItemWrapper | undefined;
+    const handle = await awaitGuiItem(player, '/guild buff', GUI.buffs, item => {
+        if (stripColors(item.displayName) === 'Broken Bargain') {
+            broken = item;
+            return true;
+        }
+        return false;
+    });
+    expect(broken).toBeDefined();
+    expect(stripColors(broken!.displayName)).toBe('Broken Bargain');
+    expect(broken!.lore.map(line => stripColors(line)).join('\n')).toContain('$-10');
+    expect(broken!.lore.map(line => stripColors(line)).join('\n')).not.toContain('Locked');
 
     const clicking = player.getMessageBufferIndex();
     await handle
         .locator(item => stripColors(item.displayName) === 'Broken Bargain')
         .click({ timeout: 10_000 });
-    await sleep(1_500);
+    // The refusal is silent, so there is no message to wait for. The probe reply proves the
+    // server handled the click before the balance and effects below are read.
+    await awaitServerProcessed(player);
 
     expect(await guilds.bankOf(guild)).toBe(500);
     expect(Object.keys(player.bot.entity.effects ?? {}).length).toBe(0);
@@ -465,7 +481,7 @@ test('an ex-master cannot buy a buff from a stale GUI after transferring ownersh
     await handle
         .locator(item => stripColors(item.displayName) === 'Substance of the Redmod Graff')
         .click({ timeout: 10_000 });
-    await sleep(1_500);
+    await awaitServerProcessed(player);
 
     expect(await guilds.bankOf(guild)).toBe(500);
     expect(Object.keys(player.bot.entity.effects ?? {}).length).toBe(0);
@@ -555,10 +571,11 @@ test('the members read agrees with what the GUI shows', async ({ player, createP
     await expectReceived(player, MSG.statusChanged('Public'));
 });
 
-test('the info GUI is reachable and shows a home once one is set', async ({ player, guilds }) => {
+test('the info GUI is reachable and shows a home once one is set', async ({ player, guilds, server }) => {
     const guild = await guilds.createGuild(player);
     await guilds.setBank(guild, SETHOME_COST);
-    await player.teleport(300, 90, -300);
+    await platformAt(server, 300, -300);
+    await teleportAndSettle(player, 300, 90, -300);
     await guilds.run(player, '/guild sethome');
     await expect(player).toHaveReceivedMessage(MSG.sethomeSuccess);
 
@@ -570,9 +587,10 @@ test('the info GUI is reachable and shows a home once one is set', async ({ play
 const STALE_HOME = { x: 320, y: 90, z: -240 };
 const STALE_AWAY = { x: -320, y: 90, z: 240 };
 
-async function guildWithHome(player: any, guilds: any) {
+async function guildWithHome(player: any, guilds: any, server: any) {
     const guild = await guilds.createGuild(player);
     await guilds.setBank(guild, SETHOME_COST);
+    await platformAt(server, STALE_HOME.x, STALE_HOME.z);
     const home = await teleportAndSettle(player, STALE_HOME.x, STALE_HOME.y, STALE_HOME.z);
     await guilds.run(player, '/guild sethome');
     await expect(player).toHaveReceivedMessage(MSG.sethomeSuccess);
@@ -584,10 +602,33 @@ function farFromHome(player: any, home: { x: number; y: number; z: number }): bo
     return Math.hypot(p.x - home.x, p.y - home.y, p.z - home.z) > 10;
 }
 
-test('a stale info GUI cannot teleport a kicked member home', async ({ player, createPlayer, guilds }) => {
-    const { guild, home } = await guildWithHome(player, guilds);
+/**
+ * Asserts a stale-GUI click neither teleported `player` nor started a teleport that would land
+ * inside the assertion window.
+ *
+ * The refusal is silent by design (a stale click must not even consume the home cooldown), so
+ * there is no message to wait for. First the probe reply proves the server handled the click;
+ * then position and buffer are sampled until the staged config's 5s home warmup — the path a
+ * wrongly honoured click would take, with no bypass on the info GUI's home button — plus margin
+ * has elapsed. A fixed sleep instead would race the documented multi-second delivery latency on
+ * a loaded runner and pass simply because the click had not been processed yet.
+ */
+async function expectStayedAway(player: any, home: { x: number; y: number; z: number }, clicking: number): Promise<void> {
+    await awaitServerProcessed(player);
+    const deadline = Date.now() + 7_000;
+    while (Date.now() < deadline) {
+        expect(farFromHome(player, home)).toBe(true);
+        expect(player.messageBuffer.slice(clicking).map(stripColors).join('\n')).not.toContain(MSG.homeTeleported);
+        await sleep(250);
+    }
+    expect(farFromHome(player, home)).toBe(true);
+}
+
+test('a stale info GUI cannot teleport a kicked member home', async ({ player, createPlayer, guilds, server }) => {
+    const { guild, home } = await guildWithHome(player, guilds, server);
     const member = await createPlayer({ username: guilds.playerName() });
     await guilds.addMember(player, member, guild);
+    await platformAt(server, STALE_AWAY.x, STALE_AWAY.z);
     await teleportAndSettle(member, STALE_AWAY.x, STALE_AWAY.y, STALE_AWAY.z);
 
     const handle = await openGui(member, '/guild info', GUI.info);
@@ -598,17 +639,16 @@ test('a stale info GUI cannot teleport a kicked member home', async ({ player, c
 
     const clicking = member.getMessageBufferIndex();
     await handle.locator(item => stripColors(item.displayName).includes('Guild Home')).click({ timeout: 10_000 });
-    await sleep(1_500);
+    await expectStayedAway(member, home, clicking);
 
-    expect(farFromHome(member, home)).toBe(true);
-    expect(member.messageBuffer.slice(clicking).map(stripColors).join('\n')).not.toContain(MSG.homeTeleported);
     expect(currentWindowTitle(member)).toContain(GUI.info);
 });
 
-test('a stale info GUI cannot teleport anyone home after the guild is deleted', async ({ player, createPlayer, guilds }) => {
-    const { guild, home } = await guildWithHome(player, guilds);
+test('a stale info GUI cannot teleport anyone home after the guild is deleted', async ({ player, createPlayer, guilds, server }) => {
+    const { guild, home } = await guildWithHome(player, guilds, server);
     const member = await createPlayer({ username: guilds.playerName() });
     await guilds.addMember(player, member, guild);
+    await platformAt(server, STALE_AWAY.x, STALE_AWAY.z);
     await teleportAndSettle(member, STALE_AWAY.x, STALE_AWAY.y, STALE_AWAY.z);
 
     const handle = await openGui(member, '/guild info', GUI.info);
@@ -621,10 +661,7 @@ test('a stale info GUI cannot teleport anyone home after the guild is deleted', 
 
     const clicking = member.getMessageBufferIndex();
     await handle.locator(item => stripColors(item.displayName).includes('Guild Home')).click({ timeout: 10_000 });
-    await sleep(1_500);
-
-    expect(farFromHome(member, home)).toBe(true);
-    expect(member.messageBuffer.slice(clicking).map(stripColors).join('\n')).not.toContain(MSG.homeTeleported);
+    await expectStayedAway(member, home, clicking);
 });
 
 test('a vault picker left open by a kicked member opens nothing', async ({ player, createPlayer, guilds }) => {
@@ -639,7 +676,9 @@ test('a vault picker left open by a kicked member opens nothing', async ({ playe
     await expect(player).toHaveReceivedMessage(MSG.kickSuccess(member.username));
 
     await picker.locator(item => item.name === 'chest').click({ timeout: 10_000 });
-    await sleep(1_500);
+    // Refused silently, so prove the click was processed before asserting nothing opened:
+    // without the witness this passes whenever the click simply has not been handled yet.
+    await awaitServerProcessed(member);
 
     expect(currentWindowTitle(member)).toContain(GUI.vaultPicker);
 });

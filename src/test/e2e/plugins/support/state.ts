@@ -30,14 +30,25 @@ import { numberIn, sleep, stripColors } from './text.js';
  * a bot that has been quiet may send `BURST` messages back to back, and every second of waiting
  * earns one more.
  *
+ * The sustain rate is deliberately below the drain — 0.8 messages a second against a drain of one —
+ * because the drain is per tick, not per wall-clock second. Earning at exactly the drain rate means
+ * any server lag (fewer than twenty ticks a second) lets the budget fall behind no matter how
+ * correctly the bucket is kept, and the bot is kicked for spamming at a rate the bucket believed
+ * was allowed. At 0.8/s the budget gains headroom whenever the server drops below roughly sixteen
+ * ticks a second, which covers the loaded-runner cases; the burst allowance still covers ordinary
+ * command sequences without waiting.
+ *
  * At 200ms, which is five messages a second, this suite added a hundred per second against a drain
  * of twenty and was kicked thirteen times in a single run.
  */
 /** Messages a bot may send back to back after being quiet, matching Paper's burst allowance. */
 const BURST = 10;
 
-/** Messages per second a bot may keep sending once the burst is spent. */
-const PER_SECOND = 1;
+/**
+ * Messages per second a bot may keep sending once the burst is spent. Below Paper's drain of one
+ * per second on purpose — see the throttle comment above.
+ */
+const PER_SECOND = 0.8;
 
 const lastCommandAt = new WeakMap<PlayerWrapper, number>();
 
@@ -120,6 +131,30 @@ export async function run(player: PlayerWrapper, command: string): Promise<void>
     allowance.set(player, (allowance.get(player) ?? 0) - 1);
     lastCommandAt.set(player, Date.now());
     player.chat(command);
+}
+
+/**
+ * Waits until the server has demonstrably processed everything `player` sent before now.
+ *
+ * Packets from one connection are handled in the order they arrive, so once the reply to a probe
+ * command sent *after* a GUI click has come back, the click has already been handled — its
+ * refusal (or its effect) is already reflected in server state. Negative assertions about a
+ * click ("nothing was charged, nobody teleported") are only meaningful after that point; a fixed
+ * sleep races bot-to-server latency, which the staged config itself documents at up to five
+ * seconds on a loaded runner. The probe is `/guild` with no subcommand: it changes no state and
+ * answers with the subcommand list.
+ *
+ * This proves processing, not outcome. A refusal that starts a timer (home warmup) still needs
+ * its assertion window to outlast that timer; callers sample for the duration themselves.
+ */
+export async function awaitServerProcessed(player: PlayerWrapper): Promise<void> {
+    const since = player.getMessageBufferIndex();
+    await run(player, '/guild');
+    await waitFor(
+        () => (player.messageBuffer.length > since ? true : undefined),
+        'the probe reply proving earlier packets were processed',
+        { timeout: 10_000, interval: 50 },
+    );
 }
 
 /** Polls `read` until it returns something other than null or undefined. */
@@ -529,6 +564,19 @@ export function ownItemWindowSlot(player: PlayerWrapper, itemName: string): numb
         );
     }
     return slot;
+}
+
+/**
+ * Builds a dry stone platform with cleared headroom at a teleport spot.
+ *
+ * Terrain at a fixed coordinate varies with the world seed: without this a bot can settle in
+ * water, inside tree leaves or on a slope, then drown, suffocate or drift during a warmup window.
+ * Every spec that settles a bot at a named coordinate builds the spot first, so the ground under a
+ * test is the same on every seed and every machine.
+ */
+export async function platformAt(server: ServerWrapper, x: number, z: number): Promise<void> {
+    await server.execute(`fill ${x - 2} 63 ${z - 2} ${x + 2} 63 ${z + 2} minecraft:stone`);
+    await server.execute(`fill ${x - 2} 64 ${z - 2} ${x + 2} 68 ${z + 2} minecraft:air`);
 }
 
 /**

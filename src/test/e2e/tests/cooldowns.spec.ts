@@ -8,7 +8,7 @@ import { commandWithout, expectEither, expectReceived, waitOutCooldown } from '.
 import { SETHOME_COST } from '../plugins/support/fixtures.js';
 import { MSG } from '../plugins/support/expected.js';
 import { stripColors } from '../plugins/support/text.js';
-import { teleportAndSettle } from '../plugins/support/state.js';
+import { platformAt, teleportAndSettle } from '../plugins/support/state.js';
 
 /**
  * Cooldowns and argument validation.
@@ -53,10 +53,11 @@ test('a second home cannot be set until the cooldown expires', async ({ player, 
     expect(await guilds.bankOf(guild)).toBe(0);
 });
 
-test('a second teleport home cannot happen until the cooldown expires', async ({ player, guilds }) => {
+test('a second teleport home cannot happen until the cooldown expires', async ({ player, guilds, server }) => {
     const guild = await guilds.createGuild(player);
     await guilds.setBank(guild, SETHOME_COST);
 
+    await platformAt(server, HOME.x, HOME.z);
     const home = await teleportAndSettle(player, HOME.x, HOME.y, HOME.z);
     await guilds.run(player, '/guild sethome');
     await expect(player).toHaveReceivedMessage(MSG.sethomeSuccess);
@@ -66,6 +67,7 @@ test('a second teleport home cannot happen until the cooldown expires', async ({
     await expect(player).toBeNear(home.x, home.y, home.z, { tolerance: 1.5 });
 
     const elsewhere = { x: -260, y: 90, z: 200 };
+    await platformAt(server, elsewhere.x, elsewhere.z);
     await player.teleport(elsewhere.x, elsewhere.y, elsewhere.z);
 
     const blocked = player.getMessageBufferIndex();
@@ -132,10 +134,11 @@ test('a join request with no inviter online is refused without consuming the coo
     await expect(master).toHaveReceivedMessage(MSG.requestIncoming(asker.username));
 });
 
-test('a cooldown is keyed by player, not by guild', async ({ player, createPlayer, guilds }) => {
+test('a cooldown is keyed by player, not by guild', async ({ player, createPlayer, guilds, server }) => {
     const mine = await guilds.createGuild(player);
     await guilds.setBank(mine, SETHOME_COST);
 
+    await platformAt(server, HOME.x, HOME.z);
     const home = await teleportAndSettle(player, HOME.x, HOME.y, HOME.z);
     await guilds.run(player, '/guild sethome');
     await expect(player).toHaveReceivedMessage(MSG.sethomeSuccess);
@@ -146,6 +149,7 @@ test('a cooldown is keyed by player, not by guild', async ({ player, createPlaye
 
     // The guild's own home is untouched by the refusal: going there still works, and lands where it
     // was put. (The `home` cooldown is separate and is not running, since no teleport has happened.)
+    await platformAt(server, -260, 200);
     await player.teleport(-260, 90, 200);
     const going = player.getMessageBufferIndex();
     await guilds.run(player, '/guild home');
@@ -157,6 +161,7 @@ test('a cooldown is keyed by player, not by guild', async ({ player, createPlaye
     const theirs = await guilds.createGuild(other);
     await guilds.setBank(theirs, SETHOME_COST, other);
 
+    await platformAt(server, -260, -200);
     await other.teleport(-260, 90, -200);
     const otherSetting = other.getMessageBufferIndex();
     await guilds.run(other, '/guild sethome');

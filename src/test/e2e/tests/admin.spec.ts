@@ -7,7 +7,7 @@ registerTeardownGuard();
 import { expectReceived } from '../plugins/support/assertions.js';
 import { ROLE, guildName } from '../plugins/support/fixtures.js';
 import { ITEM, MSG } from '../plugins/support/expected.js';
-import { guildList, guildMembers, teleportAndSettle } from '../plugins/support/state.js';
+import { guildList, guildMembers, platformAt, teleportAndSettle } from '../plugins/support/state.js';
 import { stripColors } from '../plugins/support/text.js';
 
 /**
@@ -105,7 +105,7 @@ test('an admin command can hand a player upgrade tickets', async ({ player, crea
     expect(JSON.stringify(ticket?.customName)).toContain(ITEM.ticket);
 });
 
-test('an admin command can teleport to an arena spawn point', async ({ player, guilds }) => {
+test('an admin command can teleport to an arena spawn point', async ({ player, guilds, server }) => {
     const arena = guildName('arena');
     const guild = await guilds.createGuild(player);
 
@@ -117,6 +117,7 @@ test('an admin command can teleport to an arena spawn point', async ({ player, g
     await guilds.run(player, `/guild arena create ${arena}`);
     await expectReceived(player, MSG.arenaCreated(arena), creating);
 
+    await platformAt(server, SPOT.x, SPOT.z);
     const spot = await teleportAndSettle(player, SPOT.x, SPOT.y, SPOT.z);
     const setting = player.getMessageBufferIndex();
     await guilds.run(player, `/guild arena set challenger ${arena}`);
