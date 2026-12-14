@@ -6,6 +6,7 @@ import co.aikar.commands.ACFBukkitUtil;
 import co.aikar.commands.ACFUtil;
 import co.aikar.commands.PaperCommandManager;
 import me.glaremasters.guilds.Guilds;
+import me.glaremasters.guilds.api.events.GuildJoinEvent;
 import me.glaremasters.guilds.configuration.sections.GuildSettings;
 import me.glaremasters.guilds.configuration.sections.GuildVaultSettings;
 import me.glaremasters.guilds.configuration.sections.PluginSettings;
@@ -1132,10 +1133,18 @@ public class GuildHandler {
         if (code.getUses() <= 0)
             ACFUtil.sneaky(new ExpectationNotMet(Messages.CODES__OUT));
 
+        // Same join path as accepting an invite: the event fires before the code is consumed,
+        // so a cancelling listener neither joins the player nor eats a use.
+        final GuildJoinEvent event = new GuildJoinEvent(player, guild);
+        Bukkit.getPluginManager().callEvent(event);
+        if (event.isCancelled()) return;
+
         code.addRedeemer(player);
 
-        guild.addMemberByCode(new GuildMember(player.getUniqueId(), getLowestGuildRole()));
+        guild.addMember(player, this);
         addToMemberCache(player.getUniqueId(), guild.getId());
+        addGuildPerms(guildsPlugin.getPermissions(), player);
+        addRolePerm(guildsPlugin.getPermissions(), player);
 
         if (ClaimUtils.isEnabled(settingsManager)) {
             WorldGuardWrapper wrapper = WorldGuardWrapper.getInstance();
