@@ -32,6 +32,9 @@ export default definePlugin({
          */
         await console.execute('lp group default permission set guilds.command.* true');
         await console.execute('lp group default permission set guilds.command.admin false');
+        // Warmup is enabled in the staged config so its cancellation branches are testable;
+        // the bypass keeps every other home teleport immediate, as it was when warmup was off.
+        await console.execute('lp group default permission set guilds.warmup.bypass true');
 
         // Guilds is the plugin under test, so its absence from the log is a provisioning failure.
         const log = session.consoleLog.slice().join('\n');

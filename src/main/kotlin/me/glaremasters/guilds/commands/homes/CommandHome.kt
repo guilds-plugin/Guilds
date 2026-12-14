@@ -68,17 +68,38 @@ internal class CommandHome : BaseCommand() {
             val wait = settingsManager.getProperty(CooldownSettings.WU_HOME)
             currentCommandIssuer.sendInfo(Messages.HOME__WARMUP, "{amount}", wait.toString())
             Guilds.newChain<Any>().delay(wait, TimeUnit.SECONDS).sync {
-                val curr = player.location
-                if (loc.distance(curr) > 1) {
-                    guilds.commandManager.getCommandIssuer(player).sendInfo(Messages.HOME__CANCELLED)
+                val online = Bukkit.getPlayer(id) ?: return@sync
+                val issuer = guilds.commandManager.getCommandIssuer(online)
+
+                val current = guildHandler.getGuildByPlayerId(id)
+                if (current?.id != guild.id) {
+                    issuer.sendInfo(Messages.HOME__CANCELLED)
+                    return@sync
+                }
+
+                val freshHome = current.home
+                if (freshHome == null) {
+                    issuer.sendInfo(Messages.HOME__NO_HOME_SET)
+                    return@sync
+                }
+
+                val dest = freshHome.asLocation
+                val curr = online.location
+                if (curr.world != loc.world || loc.distance(curr) > 1) {
+                    issuer.sendInfo(Messages.HOME__CANCELLED)
+                } else if (dest.world != null && online.teleport(dest)) {
+                    issuer.sendInfo(Messages.HOME__TELEPORTED)
                 } else {
-                    player.teleport(home.asLocation)
-                    guilds.commandManager.getCommandIssuer(player).sendInfo(Messages.HOME__TELEPORTED)
+                    issuer.sendInfo(Messages.HOME__CANCELLED)
                 }
             }.execute()
         } else {
-            player.teleport(home.asLocation)
-            currentCommandIssuer.sendInfo(Messages.HOME__TELEPORTED)
+            val dest = home.asLocation
+            if (dest.world != null && player.teleport(dest)) {
+                currentCommandIssuer.sendInfo(Messages.HOME__TELEPORTED)
+            } else {
+                currentCommandIssuer.sendInfo(Messages.HOME__CANCELLED)
+            }
         }
     }
 
