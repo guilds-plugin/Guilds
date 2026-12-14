@@ -124,6 +124,7 @@ request:
   success: "&aDu hast erfolgreich eine Einladung für die Gilde {guild} angefordert"
   incoming-request: "&a{player} möchte der Gilde beitreten. Sende Ihm eine Einladung mit /guild invite {player}!"
   cooldown: "Du kannst keine weitere Anfrage für {time} Sekunden versenden."
+  no-inviters-online: "&cNo one who can invite you to {guild} is online right now."
 error:
   already-in-guild: "&cDu bist bereits in einer Gilde!"
   no-guild: "&cDu bist in keiner Gilde!"
@@ -143,6 +144,7 @@ error:
   console-command: "&cEntschuldigung, dieser Befehl kann nur von der Konsole ausgeführt werden."
   transfer-same-person: "&cEntschuldigung, du kannst die Gilde nicht zu der Person transferieren, die bereits der Anführer der Gilde ist!"
   player-no-exist: "&cEntschuldigung, dieser Spieler scheint noch nie auf dem Server gewesen zu sein!"
+  action-stale: "&cThat confirmation is no longer valid. Please run the command again."
 bank:
   balance: "&aDie Bank deiner Gilde hat ein Guthaben con {amount}."
   deposit-success: "&a{player} hat gerade {amount} in der Gildenbank deponiert. Der neue Kontostand beträgt nun {total}."
@@ -259,6 +261,8 @@ ally:
   not-allied: "&cDu kannst keine Gilde entfernen, welche nicht in deiner Verbündetenliste ist!"
   already-requested: "&cDu hast bereits eine ausstehende Verbündete-Anfrage zu dieser Gilde!"
   max-allies: "&cDu kannst keine weiteren Allianzanfragen senden oder akzeptieren, da du bereits die maximal erlaubten Verbündeten für deine Stufe hast!"
+  target-max-allies: "&c{guild} already has the max allies allowed for their tier. This alliance can't be formed!"
+  no-pending-request: "&c{guild} has no pending ally request for you to answer!"
 accept:
   not-invited: "&cDiese Gilde ist privat/Du hast keine Einladung von dieser Gilde."
   guild-full: "&cDiese Gilde ist voll!"
@@ -298,6 +302,7 @@ codes:
   out: "&cDieser Einladungs-Code ist aufgebraucht, bitte versuche einen anderen!"
   info: "&aEinladungs-Code Info:\n&aID: &6{code}\n&aBenutzungen: &6{amount}\n&aErsteller: &6{creator}\n&aEingelöst von: &6{redeemers}"
   max: "&cDu hast bereits zu viele aktive Einladungscodes in deiner Gilde!"
+  invalid-uses: "&cAn invite code must have at least one use!"
 vaults:
   maxed: "&cDu kannst diesen Tresor nicht öffnen, weil du bereits die maximale Anzahl an Tresoren für deine Gilden-Stufe erreicht hast!"
   blacklisted: "&cDu kannst diese Art von Gegenstand nicht in einen Gilden-Tresor legen!"
@@ -358,6 +363,8 @@ war:
   action-bar-ready: "&b{amount} &aSekunden bis der Gildenkrieg beginnt! Macht euch bereit!"
   winner: "&aEs war ein harter Kampf, aber am Ende sind die mutigen Krieger von &b{guild} &aals Sieger aus der Schlacht hervorgegangen!"
   already-accepted: "&cDu kannst keine Herausforderung annehmen, welche du bereits angenommen hast! Sei geduldig!"
+  target-already-challenging: "&c{guild} already has a pending war challenge. Please wait for it to finish."
+  cannot-deny-accepted: "&cYou can't deny a challenge you've already accepted!"
   already-joined: "&cDu bist diesem Krieg bereits beigetreten! Warte darauf, dass er beginnt!"
   removed-for-size: "&aDie folgenden Spieler wurden fairnesshalber aus dem Gildenkrieg entfernt: {players}"
   defend-cooldown: "&b{guild} &chat erst kürzlich in einem Gildenkrieg gekämpft. Versuche es später noch einmal!"
@@ -380,3 +387,5 @@ migrate:
   complete: "&aMigration der Daten ({amount} Gilde) wurde abgeschlossen und das neue Backend wird nun bis zum Neustart benutzt. Stelle sicher, dass Backend in der Config-Datei anzupassen bevor du neustartest!"
   warning: "&bVorsicht! &cDu bist dabei SÄMTLICHE Plugin-Daten zu migrieren. Es wird UNBEDINGT empfohlen eine Sicherung SÄMTLICHER Dateien anzufertigen, bevor die Migration begonnen wird. Verlorene Daten können NICHT wiederhergestellt werden. Bist du sicher, dass du fortfahren möchtest? Tippe /guilds confirm um fortzufahren oder /guilds cancel um abzubrechen!"
   cancelled: "&aDu hast die Daten-Migration erfolgreich abgebrochen!"
+gui:
+  unknown-date: "Unknown"
