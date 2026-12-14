@@ -8,6 +8,8 @@ import me.glaremasters.guilds.configuration.sections.VaultPickerSettings
 import me.glaremasters.guilds.exte.addBackground
 import me.glaremasters.guilds.guild.Guild
 import me.glaremasters.guilds.guild.GuildHandler
+import me.glaremasters.guilds.guild.GuildRolePerm
+import me.glaremasters.guilds.utils.Constants
 import me.glaremasters.guilds.utils.GuiUtils
 import me.glaremasters.guilds.utils.StringUtils
 import org.bukkit.entity.Player
@@ -40,6 +42,19 @@ class VaultGUI(private val guilds: Guilds, private val settingsManager: Settings
      * @return true when the vault was valid and opened, otherwise false
      */
     fun open(guild: Guild, player: Player, vaultNumber: Int): Boolean {
+        // Rechecked here, at selection time: a picker can sit open while membership or role
+        // changes, or the guild is deleted. Only the currently registered instance counts, so
+        // a predecessor's picker cannot reach a recreated guild. Admins keep intentional
+        // cross-guild access through the same node the admin vault command gates on.
+        if (guildHandler.getGuild(guild.id) !== guild) {
+            return false
+        }
+        if (!player.hasPermission(Constants.ADMIN_PERM) &&
+            (guildHandler.getGuild(player) !== guild || !guild.memberHasPermission(player, GuildRolePerm.OPEN_VAULT))
+        ) {
+            return false
+        }
+
         if (vaultNumber < 1 || !guildHandler.hasVaultUnlocked(vaultNumber, guild)) {
             return false
         }

@@ -634,6 +634,7 @@ public class Guild {
      */
     public boolean memberHasPermission(Player player, GuildRolePerm perm) {
         GuildMember member = getMember(player.getUniqueId());
+        if (member == null) return false;
         GuildRole role = member.getRole();
         return role.hasPerm(perm);
     }
