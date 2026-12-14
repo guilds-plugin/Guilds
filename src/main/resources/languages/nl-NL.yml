@@ -124,6 +124,7 @@ request:
   success: "&aJe hebt een uitnodiging aangevraagd voor {guild}"
   incoming-request: "&a{player} vraagt om een Guild uitnodiging. Stuur een uitnodiging met /guild invite {player}!"
   cooldown: "Je kunt nog {time} seconden geen ander verzoek sturen."
+  no-inviters-online: "&cNo one who can invite you to {guild} is online right now."
 error:
   already-in-guild: "&cJe zit al in een Guild!"
   no-guild: "&cJe zit niet in een Guild!"
@@ -143,6 +144,7 @@ error:
   console-command: "&cSorry, dit commando kan alleen op de console uitgevoerd worden."
   transfer-same-person: "&cSorry, je kan niet de guild overzetten naar de persoon die al de leider is van diezelfde guild!"
   player-no-exist: "&cSorry, het lijkt erop dat die speler nog nooit op de server is geweest!"
+  action-stale: "&cThat confirmation is no longer valid. Please run the command again."
 bank:
   balance: "&aJouw Guild heeft een bank balans van {amount}."
   deposit-success: "&a{player} heeft zojuist {amount} in de Guild bank gestopt. Het nieuwe totaal is {total}."
@@ -259,6 +261,8 @@ ally:
   not-allied: "&cJe bent geen bondgenoten met deze Guild!"
   already-requested: "&cJe hebt op het moment al een openstaand bondgenoot verzoek aan deze Guild!"
   max-allies: "&cYou can't send or accept ally requests because you already have the max allies allowed for your tier!"
+  target-max-allies: "&c{guild} already has the max allies allowed for their tier. This alliance can't be formed!"
+  no-pending-request: "&c{guild} has no pending ally request for you to answer!"
 accept:
   not-invited: "&cDeze Guild is privé / je hebt geen uitnodiging voor deze Guild gekregen."
   guild-full: "&cDeze Guild is vol!"
@@ -298,6 +302,7 @@ codes:
   out: "&cDie invite code kan niet meer gebruikt worden! Probeer een andere!"
   info: "&aInvite Code Informatie:\n&aID: &6{code}\n&aAantal keer gebruikt: &6{amount}\n&aAangemaakt door: &6{creator}\n&aGebruikt door: &6{redeemers}"
   max: "&cJe hebt al teveel actieve invite codes voor jouw Guild!"
+  invalid-uses: "&cAn invite code must have at least one use!"
 vaults:
   maxed: "&cJe kunt deze kluis niet openen omdat je al het maximale aantal kluizen voor jouw Guild Tier hebt!"
   blacklisted: "&cJe kunt dat item niet in jouw Guild kluis stoppen omdat het op de blacklist staat!"
@@ -358,6 +363,8 @@ war:
   action-bar-ready: "&b{amount} &aseconds left until the war starts! Prepare yourselves!"
   winner: "&aThe battle was rough... blood was shed... tears were present... but in the end, the mighty warriors of &b{guild} &awon the battle!"
   already-accepted: "&cYou can't accept a challenge you've already accepted! Be patient!"
+  target-already-challenging: "&c{guild} already has a pending war challenge. Please wait for it to finish."
+  cannot-deny-accepted: "&cYou can't deny a challenge you've already accepted!"
   already-joined: "&cYou have already joined this war! Wait for it to start!"
   removed-for-size: "&aThe following player(s) have been removed from the war in order to keep each side even: {players}"
   defend-cooldown: "&b{guild} &chas already defended themselves in the arena recently. Let them regain their strength and challenge them another time!"
@@ -380,3 +387,5 @@ migrate:
   complete: "&aMigration of data ({amount} guilds) has been completed and will continue to use this new backend until being rebooted. Make sure to change your backend in the config to what you migrated to before you reboot!"
   warning: "&bImportant! &cYou are about to migrate ALL your plugin data. It is HIGHLY suggested that you make a backup of ALL data before doing this. If you lose your data, it can NOT be recovered. Are you sure you would like to continue? Type /guilds confirm to continue or /guilds cancel to cancel!"
   cancelled: "&aYou've successfully cancelled the migration of data!"
+gui:
+  unknown-date: "Unknown"
