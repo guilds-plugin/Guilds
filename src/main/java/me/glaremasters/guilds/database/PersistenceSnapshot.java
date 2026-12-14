@@ -85,7 +85,7 @@ public final class PersistenceSnapshot {
             }
         }
         List<Cooldown> cooldownRecords = new ArrayList<>();
-        for (Cooldown cooldown : cooldownHandler.getCooldowns().values()) {
+        for (Cooldown cooldown : cooldownHandler.latestCooldowns()) {
             cooldownRecords.add(new Cooldown(cooldown.getCooldownId(), cooldown.getCooldownType(),
                     cooldown.getCooldownOwner(), cooldown.getCooldownExpiry()));
         }
