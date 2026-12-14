@@ -10,7 +10,6 @@ import co.aikar.commands.annotation.Description
 import co.aikar.commands.annotation.Single
 import co.aikar.commands.annotation.Subcommand
 import co.aikar.commands.annotation.Syntax
-import co.aikar.commands.annotation.Values
 import me.glaremasters.guilds.Guilds
 import me.glaremasters.guilds.api.events.GuildInviteEvent
 import me.glaremasters.guilds.exceptions.ExpectationNotMet
@@ -31,10 +30,12 @@ internal class CommandInvite : BaseCommand() {
     @Subcommand("invite")
     @Description("{@@descriptions.invite}")
     @CommandPermission(Constants.BASE_PERM + "invite")
-    @CommandCompletion("@players")
+    @CommandCompletion("@inviteablePlayers")
     @Syntax("%name")
-    fun invite(player: Player, @Conditions("perm:perm=INVITE") guild: Guild, @Values("@players") @Single target: String) {
-        val user = Bukkit.getPlayer(target)
+    fun invite(player: Player, @Conditions("perm:perm=INVITE") guild: Guild, @Single target: String) {
+        // Exact match only: Bukkit.getPlayer prefix-matches, so without @Values a typed prefix
+        // could invite a player whose full name was never entered.
+        val user = Bukkit.getPlayerExact(target)
 
         if (user == null || !user.isOnline) {
             throw ExpectationNotMet(Messages.ERROR__PLAYER_NOT_FOUND, "{player}", target)

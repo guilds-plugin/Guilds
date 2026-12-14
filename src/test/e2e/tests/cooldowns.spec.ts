@@ -156,19 +156,31 @@ test('a missing argument is reported rather than acted on', async ({ player, gui
     expect(await guilds.bankOf(guild)).toBe(0);
 });
 
-test('a player the server does not know cannot be named as a target', async ({ player, guilds }) => {
+test('a player the server does not know cannot be named as a target', async ({ player, createPlayer, guilds }) => {
     await guilds.createGuild(player);
 
-    // ACF's completion runs before the handler: the `@players` list only holds names the server
-    // has actually seen, so an invented one is rejected as not being one of the options and the
-    // handler never runs. That is why this reports the completion rather than the plugin's own
-    // `error.player-no-exist`.
+    // Invite suggestions are filtered to eligible players, so there is no `@Values` list for ACF
+    // to reject a typed name against: an invented name reaches the handler, which reports the
+    // plugin's own `error.player-not-found`. Kick still carries `@Values` on its last argument,
+    // so ACF rejects there instead, as #842 documented.
     await commandWithout(
         player,
         guilds,
         '/guild invite NoSuchPlayer',
-        MSG.valueRejected('players'),
+        MSG.playerNotFound('NoSuchPlayer'),
         MSG.inviteSent('NoSuchPlayer'),
+    );
+
+    // A prefix of an online, guildless player's name is not their name: Bukkit.getPlayer would
+    // prefix-match it, so the handler uses the exact lookup and refuses.
+    const outsider = await createPlayer({ username: guilds.playerName() });
+    const prefix = outsider.username.slice(0, 4);
+    await commandWithout(
+        player,
+        guilds,
+        `/guild invite ${prefix}`,
+        MSG.playerNotFound(prefix),
+        MSG.inviteSent(outsider.username),
     );
     await commandWithout(
         player,
