@@ -23,6 +23,13 @@ class PlayerListener(private val guilds: Guilds, private val settingsManager: Se
             return
         }
         Bukkit.getScheduler().runTaskLater(guilds, Runnable {
+            // Revalidated at delivery time: five seconds is long enough to leave, be kicked,
+            // have the guild deleted or have the MOTD changed, and none of those should deliver
+            // the MOTD captured at join to a player who is no longer in that guild.
+            if (!player.isOnline) return@Runnable
+            val current = guildHandler.getGuild(player) ?: return@Runnable
+            if (current.id != guild.id) return@Runnable
+            val motd = current.motd ?: return@Runnable
             guilds.commandManager.getCommandIssuer(player).sendInfo(Messages.MOTD__MOTD, "{motd}", motd)
         }, 100L)
     }
@@ -65,6 +72,11 @@ class PlayerListener(private val guilds: Guilds, private val settingsManager: Se
             return
         }
 
-        respawnLocation = home.asLocation
+        // A home in an unloaded, deleted or renamed world resolves to a null-world location;
+        // assigning it would break the respawn. Leave the default spawn in that case.
+        val loc = home.asLocation
+        if (loc.world != null) {
+            respawnLocation = loc
+        }
     }
 }
