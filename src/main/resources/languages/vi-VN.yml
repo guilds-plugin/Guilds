@@ -124,6 +124,7 @@ request:
   success: "&aThành công gửi yêu cầu lời mời từ {guild}"
   incoming-request: "&a{player} đang yêu cần tham gia Guild. Gửi họ lời mời bằng cách dùng /guild invite {player}!"
   cooldown: "Bạn không thể gửi một yêu cầu khác trong {time} giây."
+  no-inviters-online: "&cNo one who can invite you to {guild} is online right now."
 error:
   already-in-guild: "&cBạn đang ở trong một guild!"
   no-guild: "&cBạn không ở trong một guild!"
@@ -143,6 +144,7 @@ error:
   console-command: "&cXin lỗi, lệnh này chỉ có thể được thực hiện bởi console."
   transfer-same-person: "&cXin lỗi, bạn không thể chuyển guild tới cùng một người mà đã làm chủ của guild đó!"
   player-no-exist: "&cXin lỗi, hình như người đó chưa từng vào server trước đây!"
+  action-stale: "&cThat confirmation is no longer valid. Please run the command again."
 bank:
   balance: "&aNgân khố của Guild là {amount}."
   deposit-success: "&a{player} đã bỏ {amount} vào ngân khố Guild. Tổng mới là {total}."
@@ -259,6 +261,8 @@ ally:
   not-allied: "&cBạn không thể xoá 1 guild không có trong danh sách đồng minh của bạn!"
   already-requested: "&cYou currently already have a pending ally request to this guild!"
   max-allies: "&cYou can't send or accept ally requests because you already have the max allies allowed for your tier!"
+  target-max-allies: "&c{guild} already has the max allies allowed for their tier. This alliance can't be formed!"
+  no-pending-request: "&c{guild} has no pending ally request for you to answer!"
 accept:
   not-invited: "&cThis guild is private / you haven't received an invite from the guild."
   guild-full: "&cGuild này đã full!"
@@ -298,6 +302,7 @@ codes:
   out: "&cThat invite code is all out of uses! Please try another one!"
   info: "&aInvite Code Information:\n&aID: &6{code}\n&aUses: &6{amount}\n&aCreator: &6{creator}\n&aRedeemers: &6{redeemers}"
   max: "&cYou already have too many active invite codes in your guild!"
+  invalid-uses: "&cAn invite code must have at least one use!"
 vaults:
   maxed: "&cYou can't open this vault because you already have the max amount of vaults for your Guild Tier!"
   blacklisted: "&cYou can't put that item in your Guild Vault because it is blacklisted!"
@@ -358,6 +363,8 @@ war:
   action-bar-ready: "&b{amount} &aseconds left until the war starts! Prepare yourselves!"
   winner: "&aThe battle was rough... blood was shed... tears were present... but in the end, the mighty warriors of &b{guild} &awon the battle!"
   already-accepted: "&cYou can't accept a challenge you've already accepted! Be patient!"
+  target-already-challenging: "&c{guild} already has a pending war challenge. Please wait for it to finish."
+  cannot-deny-accepted: "&cYou can't deny a challenge you've already accepted!"
   already-joined: "&cYou have already joined this war! Wait for it to start!"
   removed-for-size: "&aThe following player(s) have been removed from the war in order to keep each side even: {players}"
   defend-cooldown: "&b{guild} &chas already defended themselves in the arena recently. Let them regain their strength and challenge them another time!"
@@ -380,3 +387,5 @@ migrate:
   complete: "&aMigration of data ({amount} guilds) has been completed and will continue to use this new backend until being rebooted. Make sure to change your backend in the config to what you migrated to before you reboot!"
   warning: "&bImportant! &cYou are about to migrate ALL your plugin data. It is HIGHLY suggested that you make a backup of ALL data before doing this. If you lose your data, it can NOT be recovered. Are you sure you would like to continue? Type /guilds confirm to continue or /guilds cancel to cancel!"
   cancelled: "&aYou've successfully cancelled the migration of data!"
+gui:
+  unknown-date: "Unknown"
