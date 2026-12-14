@@ -124,6 +124,7 @@ request:
   success: "&aHai richiesto un invito da {guild}"
   incoming-request: "&a{player} sta richiedendo di unirsi alla gilda. Inviagli un invito scrivendo /guild invite {player}!"
   cooldown: "Non puoi inviare un'altra richiesta per {time} secondi."
+  no-inviters-online: "&cNo one who can invite you to {guild} is online right now."
 error:
   already-in-guild: "&cSei già in una gilda!"
   no-guild: "&cNon sei in una gilda!"
@@ -143,6 +144,7 @@ error:
   console-command: "&cSpiacenti, questo comando può essere eseguito solo dalla console."
   transfer-same-person: "&cSpiacenti, non puoi trasferire una gilda alla stessa persona che è già a capo di quella gilda!"
   player-no-exist: "&cSpiacenti, non sembra che il giocatore sia mai stato sul server prima!"
+  action-stale: "&cThat confirmation is no longer valid. Please run the command again."
 bank:
   balance: "&aLa tua gilda ha un conto di {amount}."
   deposit-success: "&a{player} ha appena depositato {amount} nella Banca Gilda. Il tuo nuovo totale è {totale}."
@@ -259,6 +261,8 @@ ally:
   not-allied: "&cNon puoi rimuovere una gilda che non è nella tua lista di alleanze!"
   already-requested: "&cHai già una richiesta di alleanze in sospeso con questa gilda!"
   max-allies: "&cNon puoi inviare o accettare richieste alleate perché hai già gli alleati massimi consentiti per il tuo livello!"
+  target-max-allies: "&c{guild} already has the max allies allowed for their tier. This alliance can't be formed!"
+  no-pending-request: "&c{guild} has no pending ally request for you to answer!"
 accept:
   not-invited: "&cQuesta gilda è privata e non hai ricevuto un invito da questa gilda."
   guild-full: "&cQuesta gilda è piena!"
@@ -298,6 +302,7 @@ codes:
   out: "&cQuel codice invito è fuori uso! Sei pregato di provarne un altro!"
   info: "&aInformazioni Codice Invito:\n&aID: &6{code}\n&aUsi: &6{amount}\n&aCreatore: &6{creator}\n&aRedentori: &6{redeemers}"
   max: "&cHai già troppi codici invito attivi nella tua gilda!"
+  invalid-uses: "&cAn invite code must have at least one use!"
 vaults:
   maxed: "&cNon puoi aprire questo caveau perchè hai già la massima quantità di caveau per il tuo Livello Gilda!"
   blacklisted: "&cNon puoi mettere questo elemento nel tuo Caveau Gilda perchè è nella lista nera!"
@@ -358,6 +363,8 @@ war:
   action-bar-ready: "&b{amount} &asecondi rimasti prima che la guerra inizi! Preparati!"
   winner: "&aLa battaglia è stata dura... sangue era stato versato... le lacrime erano presenti... ma alla fine, i potenti guerrieri di &b{guild} &a hanno vinto la battaglia!"
   already-accepted: "&cNon puoi accettare una sfida che hai già accettato! Sii paziente!"
+  target-already-challenging: "&c{guild} already has a pending war challenge. Please wait for it to finish."
+  cannot-deny-accepted: "&cYou can't deny a challenge you've already accepted!"
   already-joined: "&cTi sei già unito a questa guerra! Attendi che inizi!"
   removed-for-size: "&aI seguenti giocatori sono stati rimossi dalla guerra per mantenere uniforme ogni lato: {players}"
   defend-cooldown: "&b{guild} &csi è già difeso recentemente nell'arena. Fagli riguadagnare la loro forza e sfidali un'altra volta!"
@@ -380,3 +387,5 @@ migrate:
   complete: "&aMigrazione dei dati ({amount} gilde) è stata completata e continuerà ad usare questo nuovo backend finché sarà riavviata. Assicurati di modificare il tuo backend nella configurazione verso cui vuoi migrare prima di riavviare!"
   warning: "&bImportante! &cStai per migrare TUTTI i tuoi dati plugin. Si suggerisce ALTAMENTE di fare un backup di TUTTI i dati prima di farlo. Se perdi i tuoi dati, NON può essere recuperato. Sicuro di voler continuare? Digita /guilds confirm per continuare o /guilds cancel per annullare!"
   cancelled: "&aHai annullato con successo la migrazione dei dati!"
+gui:
+  unknown-date: "Unknown"
