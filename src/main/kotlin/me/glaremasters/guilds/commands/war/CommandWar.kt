@@ -100,6 +100,10 @@ internal class CommandWar : BaseCommand() {
             throw ExpectationNotMet(Messages.WAR__ALREADY_CHALLENGING)
         }
 
+        if (challengeHandler.getChallenge(targetGuild) != null) {
+            throw ExpectationNotMet(Messages.WAR__TARGET_ALREADY_CHALLENGING, "{guild}", targetGuild.name)
+        }
+
         val available = arenaHandler.getAvailableArena().isPresent
 
         if (!available) {
@@ -168,6 +172,10 @@ internal class CommandWar : BaseCommand() {
         // challenge and free the arena while pretending the defender declined it.
         if (challenge.defender != guild) {
             throw ExpectationNotMet(Messages.WAR__NO_PENDING_CHALLENGE)
+        }
+
+        if (challenge.isAccepted) {
+            throw ExpectationNotMet(Messages.WAR__CANNOT_DENY_ACCEPTED)
         }
 
         val event = GuildWarDeclineEvent(player, challenger, guild)
