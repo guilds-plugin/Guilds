@@ -107,6 +107,26 @@ test('a second join request cannot be sent until the cooldown expires', async ({
     await expect(master).toHaveReceivedMessage(MSG.requestIncoming(asker.username));
 });
 
+test('a join request with no inviter online is refused without consuming the cooldown', async ({ createPlayer, guilds }) => {
+    const master = await createPlayer({ username: guilds.playerName() });
+    const guild = await guilds.createGuild(master);
+    const asker = await createPlayer({ username: guilds.playerName() });
+
+    await guilds.console(`kick ${master.username}`);
+
+    const refused = asker.getMessageBufferIndex();
+    await guilds.run(asker, `/guild request ${guild}`);
+    await expectReceived(asker, MSG.requestNoInviters(guild), refused);
+
+    // The master returns and the same request now goes through immediately, inside what
+    // would have been the consumed cooldown window had the refusal burned it.
+    await master.rejoin({ clearMessages: false });
+    const retried = asker.getMessageBufferIndex();
+    await guilds.run(asker, `/guild request ${guild}`);
+    await expectReceived(asker, MSG.requestSuccess(guild), retried);
+    await expect(master).toHaveReceivedMessage(MSG.requestIncoming(asker.username));
+});
+
 test('a cooldown is keyed by player, not by guild', async ({ player, createPlayer, guilds }) => {
     const mine = await guilds.createGuild(player);
     await guilds.setBank(mine, SETHOME_COST);
