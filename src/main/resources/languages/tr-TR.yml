@@ -124,6 +124,7 @@ request:
   success: "&a{guild} loncasından başarıyla bir davet istediniz"
   incoming-request: "&a{player} loncaya katılmak istiyor. /guild invite {player} yazarak ona bir davet gönder!"
   cooldown: "{time} saniye boyunca başka bir istek gönderemezsiniz."
+  no-inviters-online: "&cNo one who can invite you to {guild} is online right now."
 error:
   already-in-guild: "&cZaten bir loncadasın!"
   no-guild: "&cLoncaya girmedin!"
@@ -143,6 +144,7 @@ error:
   console-command: "&cÜzgünüz, bu komut sadece konsoldan çalıştırılabilir."
   transfer-same-person: "&cÜzgünüz, bir loncayı zaten o loncanın lideri olan aynı kişiye transfer edemezsiniz!"
   player-no-exist: "&cÜzgünüz, görünüşe göre bu oyuncu daha önce sunucuya girmemiş!"
+  action-stale: "&cThat confirmation is no longer valid. Please run the command again."
 bank:
   balance: "&aLoncanın bankasının bakiyesi {amount}."
   deposit-success: "&a{player} isimli oyuncu {amount} miktarında parayı Lonca Bankası'na yatırdı. Toplamda mevcut yeni değer {total}'dir."
@@ -259,6 +261,8 @@ ally:
   not-allied: "&cMüttefik listenizde olmayan bir lonca kaldıramazsınız!"
   already-requested: "&cŞu anda zaten bu lonca için bekleyen bir müttefik isteğiniz var!"
   max-allies: "&cMüttefik isteklerini gönderemez veya kabul edemezsiniz çünkü kademeniz için izin verilen maksimum müttefikiniz zaten var!"
+  target-max-allies: "&c{guild} already has the max allies allowed for their tier. This alliance can't be formed!"
+  no-pending-request: "&c{guild} has no pending ally request for you to answer!"
 accept:
   not-invited: "&cBu lonca özeldir / bu lonca'dan bir davet almadınız."
   guild-full: "&cBu lonca dolu!"
@@ -298,6 +302,7 @@ codes:
   out: "&cBu davet kodu kullanım dışı! Lütfen başka bir tane deneyin!"
   info: "&aInvite Code Information:\n&aID: &6{code}\n&aUses: &6{amount}\n&aCreator: &6{creator}\n&aRedeemers: &6{redeemers}"
   max: "&cLoncada zaten çok fazla aktif davet kodu var!"
+  invalid-uses: "&cAn invite code must have at least one use!"
 vaults:
   maxed: "&cBu kasayı açamazsınız çünkü Lonca Aşaması için maksimum miktarda kasaya sahipsiniz!"
   blacklisted: "&cBu eşyayı Lonca Kasanıza koyamazsınız çünkü kara listeye alınmış!"
@@ -358,6 +363,8 @@ war:
   action-bar-ready: "&aSavaşın başlamasına &b{amount} &asaniye kaldı! Kendinizi hazırlayın!"
   winner: "&aSavaş zordu... kan döküldü... gözyaşları vardı... ama sonunda, &b{guild}&a'in güçlü savaşçıları savaşı kazandı!"
   already-accepted: "&cZaten kabul ettiğiniz bir meydan okumayı kabul edemezsiniz! Sabırlı ol!"
+  target-already-challenging: "&c{guild} already has a pending war challenge. Please wait for it to finish."
+  cannot-deny-accepted: "&cYou can't deny a challenge you've already accepted!"
   already-joined: "&cBu savaşa zaten katıldınız! Başlamasını bekleyin!"
   removed-for-size: "&aAşağıdaki oyuncular, her iki tarafı eşit tutmak için savaştan çıkarıldı: {players}"
   defend-cooldown: "&b{guild} &cson zamanlarda arenada kendini çoktan savundu. Güçlerini geri kazanmalarına ve başka bir zaman onlara meydan okumalarına izin verin!"
@@ -380,3 +387,5 @@ migrate:
   complete: "&aVerilerin taşınması ({amount} guilds) tamamlandı ve yeniden başlatılıncaya kadar bu yeni arka ucu kullanmaya devam edecek. Yeniden başlatmadan önce yapılandırmadaki arka ucunuzu taşıdığınız şeye değiştirdiğinizden emin olun!"
   warning: "&bÖnemli! &cTÜM eklenti verilerinizi taşımak üzeresiniz. Bunu yapmadan önce TÜM verileri yedeklemeniz KESİNLİKLE önerilir. Verilerinizi kaybederseniz, kurtarılamaz. Devam etmek istediğinizden emin misiniz? Devam etmek için /guilds confirm yazın veya /guilds cancel  iptal etmek için!"
   cancelled: "&aVerilerin taşınmasını başarıyla iptal ettiniz!"
+gui:
+  unknown-date: "Unknown"
