@@ -153,13 +153,29 @@ test('removing a guild that is not an ally is refused', async ({ player, createP
     );
 });
 
-test('declining an alliance that was never requested changes nothing', async ({ player, createPlayer, guilds }) => {
+test('declining an alliance that was never requested is refused with feedback', async ({ player, createPlayer, guilds }) => {
     const { otherMaster, mine } = await pair({ player, createPlayer, guilds });
 
-    // `ally decline` returns quietly when there is no pending request, so the only thing to
-    // observe is that the guild is still without allies.
-    await guilds.run(otherMaster, `/guild ally decline ${mine}`);
+    await commandWithout(
+        otherMaster,
+        guilds,
+        `/guild ally decline ${mine}`,
+        MSG.allyNoPendingRequest(mine),
+        MSG.allyTargetDeclined(mine),
+    );
     await commandWithout(otherMaster, guilds, '/guild ally list', MSG.allyNone, MSG.allyList);
+});
+
+test('accepting an alliance that was never requested is refused with feedback', async ({ player, createPlayer, guilds }) => {
+    const { otherMaster, mine } = await pair({ player, createPlayer, guilds });
+
+    await commandWithout(
+        otherMaster,
+        guilds,
+        `/guild ally accept ${mine}`,
+        MSG.allyNoPendingRequest(mine),
+        MSG.allyAccepted(mine),
+    );
 });
 
 test('a member without the alliance role cannot manage alliances', async ({ player, createPlayer, guilds }) => {

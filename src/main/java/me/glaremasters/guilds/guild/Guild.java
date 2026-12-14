@@ -249,7 +249,7 @@ public class Guild {
      * @param guild the guild to remove
      */
     public void removeAlly(Guild guild) {
-        allies.remove(guild.getId());
+        getAllies().removeIf(id -> id.equals(guild.getId()));
     }
 
     /**
@@ -257,7 +257,7 @@ public class Guild {
      * @param guild the guild to add
      */
     public void addAlly(Guild guild) {
-        allies.add(guild.getId());
+        if (!getAllies().contains(guild.getId())) getAllies().add(guild.getId());
     }
 
     /**
@@ -281,7 +281,7 @@ public class Guild {
      * @param guild the guild to add
      */
     public void addPendingAlly(Guild guild) {
-        pendingAllies.add(guild.getId());
+        if (!getPendingAllies().contains(guild.getId())) getPendingAllies().add(guild.getId());
     }
 
     /**
@@ -298,7 +298,7 @@ public class Guild {
      * @param guild the guild to remove
      */
     public void removePendingAlly(Guild guild) {
-        pendingAllies.remove(guild.getId());
+        getPendingAllies().removeIf(id -> id.equals(guild.getId()));
     }
 
     /**
