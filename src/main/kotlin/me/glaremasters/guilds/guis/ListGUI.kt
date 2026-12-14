@@ -1,6 +1,7 @@
 package me.glaremasters.guilds.guis
 
 import ch.jalu.configme.SettingsManager
+import co.aikar.commands.ACFBukkitUtil
 import dev.triumphteam.gui.guis.GuiItem
 import dev.triumphteam.gui.guis.PaginatedGui
 import me.glaremasters.guilds.Guilds
@@ -10,8 +11,10 @@ import me.glaremasters.guilds.exte.addBottom
 import me.glaremasters.guilds.guild.Guild
 import me.glaremasters.guilds.guild.GuildHandler
 import me.glaremasters.guilds.guild.GuildSkull
+import me.glaremasters.guilds.messages.Messages
 import me.glaremasters.guilds.utils.EconomyUtils
 import me.glaremasters.guilds.utils.GuiUtils
+import me.glaremasters.guilds.utils.MessageUtils
 import me.glaremasters.guilds.utils.StringUtils
 import org.bukkit.entity.Player
 import java.text.SimpleDateFormat
@@ -34,7 +37,6 @@ import kotlin.collections.ArrayList
 internal fun Guild.guildMasterName(): String = this.guildMaster?.name ?: "Master"
 
 class ListGUI(private val guilds: Guilds, private val settingsManager: SettingsManager, private val guildHandler: GuildHandler) {
-    private val items: MutableList<GuiItem>
 
     fun get(player: Player): PaginatedGui {
             val name = settingsManager.getProperty(GuildListSettings.GUILD_LIST_NAME)
@@ -67,6 +69,7 @@ class ListGUI(private val guilds: Guilds, private val settingsManager: SettingsM
     }
 
     private fun createListItems(gui: PaginatedGui, player: Player) {
+        val unknownDate = MessageUtils.asString(player, guilds.commandManager, Messages.GUI__UNKNOWN_DATE)
         val guilds = guildHandler.guilds.values.toMutableList()
 
         // Locale.ROOT: on a Turkish-locale JVM the default locale uppercases "i" to "İ" and misses
@@ -76,24 +79,18 @@ class ListGUI(private val guilds: Guilds, private val settingsManager: SettingsM
             "MEMBERS" -> guilds.sortWith(Comparator.comparingInt { g: Guild -> g.members.size }.reversed())
             "BALANCE" -> guilds.sortWith(Comparator.comparingDouble { obj: Guild -> obj.balance }.reversed())
             "WINS" -> guilds.sortWith(Comparator.comparingInt { g: Guild -> g.guildScore.wins }.reversed())
-            "NAME" -> guilds.sortWith(Comparator.comparing { obj: Guild -> obj.name })
+            "NAME" -> guilds.sortWith(Comparator.comparing { obj: Guild -> ACFBukkitUtil.removeColors(obj.name).lowercase(Locale.ROOT) })
             "AGE" -> guilds.sortWith(Comparator.comparingLong { obj: Guild -> obj.creationDate })
             "LOADED" -> {
             }
         }
 
         guilds.forEach { guild ->
-            setListItem(guild, player)
+            gui.addItem(setListItem(guild, player, unknownDate))
         }
-
-        items.forEach { item ->
-            gui.addItem(item)
-        }
-
-        items.clear()
     }
 
-    private fun setListItem(guild: Guild, player: Player) {
+    private fun setListItem(guild: Guild, player: Player, unknownDate: String): GuiItem {
         val defaultUrl = settingsManager.getProperty(GuildListSettings.GUILD_LIST_HEAD_DEFAULT_URL)
         val useDefaultUrl = settingsManager.getProperty(GuildListSettings.USE_DEFAULT_TEXTURE)
 
@@ -111,7 +108,7 @@ class ListGUI(private val guilds: Guilds, private val settingsManager: SettingsM
         name = name.replace("{guild}", guild.name)
 
         meta?.setDisplayName(name)
-        meta?.lore = updatedLore(guild, settingsManager.getProperty(GuildListSettings.GUILD_LIST_HEAD_LORE))
+        meta?.lore = updatedLore(guild, settingsManager.getProperty(GuildListSettings.GUILD_LIST_HEAD_LORE), unknownDate)
 
         item.itemMeta = meta
 
@@ -122,7 +119,7 @@ class ListGUI(private val guilds: Guilds, private val settingsManager: SettingsM
             guilds.guiHandler.members.get(guild, player).open(event.whoClicked)
         }
 
-        items.add(guiItem)
+        return guiItem
     }
 
     /**
@@ -132,7 +129,7 @@ class ListGUI(private val guilds: Guilds, private val settingsManager: SettingsM
      * @param lore the lore to change
      * @return updated lore
      */
-    private fun updatedLore(guild: Guild, lore: List<String>): List<String> {
+    private fun updatedLore(guild: Guild, lore: List<String>, unknownDate: String): List<String> {
         val sdf = SimpleDateFormat(settingsManager.getProperty(GuildListSettings.GUI_TIME_FORMAT))
         val status = if (guild.isPrivate) settingsManager.getProperty(GuildInfoSettings.STATUS_PRIVATE) else settingsManager.getProperty(GuildInfoSettings.STATUS_PUBLIC)
 
@@ -153,14 +150,10 @@ class ListGUI(private val guilds: Guilds, private val settingsManager: SettingsM
                     .replace("{guild-members-online}", guild.onlineMembers.size.toString())
                     .replace("{guild-challenge-wins}", guild.guildScore.wins.toString())
                     .replace("{guild-challenge-loses}", guild.guildScore.loses.toString())
-                    .replace("{creation}", sdf.format(guild.creationDate))
+                    .replace("{creation}", if (guild.creationDate > 0) sdf.format(guild.creationDate) else unknownDate)
                     .replace("{guild-tier-name}", tierName)))
         }
 
         return updated
-    }
-
-    init {
-        items = ArrayList()
     }
 }

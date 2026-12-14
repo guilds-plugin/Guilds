@@ -278,7 +278,8 @@ enum class Messages : MessageKeyProvider {
     MIGRATE__SAME_BACKEND,
     MIGRATE__COMPLETE,
     MIGRATE__WARNING,
-    MIGRATE__CANCELLED;
+    MIGRATE__CANCELLED,
+    GUI__UNKNOWN_DATE;
 
     /**
      * Message keys that grab from the config to send messages

@@ -188,7 +188,13 @@ public class Guild {
         GuildMember member = new GuildMember(player.getUniqueId(), guildHandler.getLowestGuildRole());
         removeInvitedMember(member.getUuid());
         members.add(member);
-        member.setJoinDate(System.currentTimeMillis());
+        long now = System.currentTimeMillis();
+        member.setJoinDate(now);
+        // An admin can add an offline player by hand. Recording a login that never happened
+        // would show a fictitious last-login date, so only an online join counts as one.
+        if (player.isOnline()) {
+            member.setLastLogin(now);
+        }
     }
 
     /**
@@ -197,6 +203,9 @@ public class Guild {
      */
     public void addMemberByCode(GuildMember guildMember) {
         if (guildMember == null || getMember(guildMember.getUuid()) != null) return;
+        // The join is happening now, so a zero join date is stamped. Last login is not: this
+        // method has no login to record, and the next real login stamps it.
+        if (guildMember.getJoinDate() == 0) guildMember.setJoinDate(System.currentTimeMillis());
         members.add(guildMember);
     }
 

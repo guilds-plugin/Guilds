@@ -47,6 +47,7 @@ class GuildRemoveMemberTest {
 
         guild = new Guild(UUID.randomUUID());
         guild.setMembers(new ArrayList<>(Arrays.asList(master, officer)));
+        guild.setInvitedMembers(new ArrayList<>());
         guild.setGuildMaster(master);
     }
 
@@ -164,6 +165,38 @@ class GuildRemoveMemberTest {
         assertEquals(2, guild.getMembers().size());
         assertSame(officer, guild.getMember(officer.getUuid()));
         assertSame(OFFICER, officer.getRole(), "the existing member keeps their role");
+    }
+
+    @Test
+    @DisplayName("an offline player added by hand gets a join date but no fictitious last login")
+    void addMemberOfflineHasNoLastLogin() {
+        final OfflinePlayer asPlayer = Mockito.mock(OfflinePlayer.class);
+        Mockito.when(asPlayer.getUniqueId()).thenReturn(UUID.randomUUID());
+        Mockito.when(asPlayer.isOnline()).thenReturn(false);
+        final GuildHandler handler = Mockito.mock(GuildHandler.class);
+        Mockito.when(handler.getLowestGuildRole()).thenReturn(MEMBER);
+
+        guild.addMember(asPlayer, handler);
+
+        final GuildMember added = guild.getMember(asPlayer.getUniqueId());
+        assertTrue(added.getJoinDate() > 0, "the join happened now");
+        assertEquals(0, added.getLastLogin(), "an offline player has not logged in");
+    }
+
+    @Test
+    @DisplayName("an online player added by hand gets a last login matching the join")
+    void addMemberOnlineHasLastLogin() {
+        final OfflinePlayer asPlayer = Mockito.mock(OfflinePlayer.class);
+        Mockito.when(asPlayer.getUniqueId()).thenReturn(UUID.randomUUID());
+        Mockito.when(asPlayer.isOnline()).thenReturn(true);
+        final GuildHandler handler = Mockito.mock(GuildHandler.class);
+        Mockito.when(handler.getLowestGuildRole()).thenReturn(MEMBER);
+
+        guild.addMember(asPlayer, handler);
+
+        final GuildMember added = guild.getMember(asPlayer.getUniqueId());
+        assertTrue(added.getJoinDate() > 0);
+        assertEquals(added.getJoinDate(), added.getLastLogin());
     }
 
     @Test

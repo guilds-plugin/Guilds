@@ -11,7 +11,9 @@ import me.glaremasters.guilds.exte.addBottom
 import me.glaremasters.guilds.guild.Guild
 import me.glaremasters.guilds.guild.GuildHandler
 import me.glaremasters.guilds.guild.GuildMember
+import me.glaremasters.guilds.messages.Messages
 import me.glaremasters.guilds.utils.GuiUtils
+import me.glaremasters.guilds.utils.MessageUtils
 import me.glaremasters.guilds.utils.StringUtils
 import org.bukkit.entity.Player
 import java.text.SimpleDateFormat
@@ -73,12 +75,13 @@ class MembersGUI(private val guilds: Guilds, private val settingsManager: Settin
         // these keys contain an "i" today, so this is a guard rather than a fix for a live bug.
         when (settingsManager.getProperty(GuildInfoMemberSettings.SORT_ORDER).uppercase(Locale.ROOT)) {
             "ROLE" -> members.sortWith(Comparator.comparingInt { g: GuildMember -> g.role.level })
-            "NAME" -> members.sortWith(compareBy(GuildMember::name))
+            "NAME" -> members.sortWith(compareBy(String.CASE_INSENSITIVE_ORDER) { member: GuildMember -> member.name ?: "Member" })
             "AGE" -> members.sortWith(Comparator.comparingLong(GuildMember::joinDate))
             else -> members.sortWith(Comparator.comparingInt { g: GuildMember -> g.role.level })
         }
 
         val sdf = SimpleDateFormat(settingsManager.getProperty(GuildListSettings.GUI_TIME_FORMAT))
+        val unknownDate = MessageUtils.asString(player, guilds.commandManager, Messages.GUI__UNKNOWN_DATE)
         val lore = settingsManager.getProperty(GuildInfoMemberSettings.MEMBERS_LORE)
 
         members.forEach { member ->
@@ -97,8 +100,8 @@ class MembersGUI(private val guilds: Guilds, private val settingsManager: Settin
                 updated.add(StringUtils.color(line
                         .replace("{name}", name.toString()))
                         .replace("{role}", role.name)
-                        .replace("{join}", sdf.format(Date(member.joinDate)))
-                        .replace("{login}", sdf.format(Date(member.lastLogin)))
+                        .replace("{join}", if (member.joinDate > 0) sdf.format(Date(member.joinDate)) else unknownDate)
+                        .replace("{login}", if (member.lastLogin > 0) sdf.format(Date(member.lastLogin)) else unknownDate)
                         .replace("{status}", status))
             }
 
