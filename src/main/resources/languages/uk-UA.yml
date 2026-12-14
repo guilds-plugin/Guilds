@@ -124,6 +124,7 @@ request:
   success: "&a Ви успішно надіслали запит на запрошення до {guild}"
   incoming-request: "&a{player} хоче приєднатися до гільдії. Запросіть його за допомогою команди /guild invite {player}!"
   cooldown: "Ви не можете надіслати ще один запит протягом {time} секунд."
+  no-inviters-online: "&cNo one who can invite you to {guild} is online right now."
 error:
   already-in-guild: "&c Ви вже перебуваєте в гільдії!"
   no-guild: "&c Ви не перебуваєте в гільдії!"
@@ -143,6 +144,7 @@ error:
   console-command: "&cВибачте, цю команду може виконати лише консоль."
   transfer-same-person: "&cВибачте, ви не можете передати гільдію людині, яка вже є її лідером!"
   player-no-exist: "&cВибачте, здається, цей гравець ніколи раніше не був на сервері!"
+  action-stale: "&cThat confirmation is no longer valid. Please run the command again."
 bank:
   balance: "&aБаланс банку вашої гільдії: {amount}."
   deposit-success: "&a{player} щойно вніс {amount} у банк гільдії. Новий баланс: {total}."
@@ -259,6 +261,8 @@ ally:
   not-allied: "&cВи не можете видалити гільдію, яка не є вашим союзником!"
   already-requested: "&cВи вже маєте активний запит на союз з цією гільдією!"
   max-allies: "&cВи не можете надіслати або прийняти запити на союз, оскільки вже досягли максимальної кількості союзників для вашого рівня!"
+  target-max-allies: "&c{guild} already has the max allies allowed for their tier. This alliance can't be formed!"
+  no-pending-request: "&c{guild} has no pending ally request for you to answer!"
 accept:
   not-invited: "&cЦя гільдія є приватною, або ви не отримували запрошення!"
   guild-full: "&cЦя гільдія переповнена!"
@@ -298,6 +302,7 @@ codes:
   out: "&cЦей код запрошення більше не має використань! Спробуйте інший!"
   info: "&aІнформація про код запрошення: &aID: &6{code} &aВикористання: &6{amount} &aСтворив: &6{creator} &aХто використав: &6{redeemers}"
   max: "&cУ вашій гільдії вже занадто багато активних кодів запрошень!"
+  invalid-uses: "&cAn invite code must have at least one use!"
 vaults:
   maxed: "&cВи не можете відкрити цей сховок, оскільки вже маєте максимальну кількість сховків для вашого рівня гільдії!"
   blacklisted: "&cВи не можете покласти цей предмет у сховок гільдії, оскільки він у чорному списку!"
@@ -358,6 +363,8 @@ war:
   action-bar-ready: "&b{amount} &aсекунд до початку війни! Готуйтеся!"
   winner: "&aБитва була жорсткою... кров була пролита... сльози текли... але зрештою переможцями стали воїни з гільдії &b{guild}&a!"
   already-accepted: "&cВи не можете прийняти виклик, який вже прийняли! Будьте терплячими!"
+  target-already-challenging: "&c{guild} already has a pending war challenge. Please wait for it to finish."
+  cannot-deny-accepted: "&cYou can't deny a challenge you've already accepted!"
   already-joined: "&cВи вже приєдналися до цієї війни! Чекайте на її початок!"
   removed-for-size: "&aНаступні гравці були видалені з війни для балансування команд: {players}"
   defend-cooldown: "&b{guild} &cнедавно вже захищалася на арені. Дайте їм час відновитися!"
@@ -380,3 +387,5 @@ migrate:
   complete: "&a Міграція даних ({amount} гільдій) була завершена і буде продовжувати використовувати цей новий backend до перезавантаження. Переконайтеся, що ви змінили backend в конфігурації на те, що мігрували перед перезавантаженням!"
   warning: "&b Важливо! &c Ви збираєтеся перенести ВСІ дані плагінів. IGHLY запропонував створити резервну копію ВСІХ даних перед тим як це зробити. Якщо ви втратите дані - їх НЕ можна відновити. Впевнені, що хочете продовжити? Введіть /guilds confirm щоб продовжити або /guilds скасовано!"
   cancelled: "&a Ви успішно скасували міграцію даних!"
+gui:
+  unknown-date: "Unknown"

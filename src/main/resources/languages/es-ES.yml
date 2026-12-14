@@ -124,6 +124,7 @@ request:
   success: "&aHas solicitado una invitación de la guild {guild} exitosamente"
   incoming-request: "&a{player} está pidiendo entrar a la guild. ¡Envíale una invitación usando /guild invite {player}!"
   cooldown: "No puedes enviar otra solicitud durante {time} segundos."
+  no-inviters-online: "&cNo one who can invite you to {guild} is online right now."
 error:
   already-in-guild: "&c¡Ya estás en una guild!"
   no-guild: "&c¡No estás en una guild!"
@@ -143,6 +144,7 @@ error:
   console-command: "&cLo sentimos, este comando solo puede ser ejecutado por la consola."
   transfer-same-person: "&cLo sentimos, no puedes transferir una hermandad a la misma persona que ya es el líder de ese gremio!"
   player-no-exist: "&cLo sentimos, no parece que el jugador haya estado en el servidor antes!"
+  action-stale: "&cThat confirmation is no longer valid. Please run the command again."
 bank:
   balance: "&cEl banco de tu guild tiene la cantidad de {amount}."
   deposit-success: "&a{player} ha depositado {amount} en el Banco del Gremio. El nuevo total es {total}."
@@ -259,6 +261,8 @@ ally:
   not-allied: "&cNo puedes eliminar un gremio que no esté en tu lista de aliados!"
   already-requested: "&cActualmente ya tienes una solicitud de aliado pendiente para este gremio!"
   max-allies: "&cNo puedes enviar o aceptar solicitudes de aliado porque ya tienes los aliados máximos permitidos para tu nivel!"
+  target-max-allies: "&c{guild} already has the max allies allowed for their tier. This alliance can't be formed!"
+  no-pending-request: "&c{guild} has no pending ally request for you to answer!"
 accept:
   not-invited: "&cEste Gremio es privado / no has recibido una invitacion de este Gremio."
   guild-full: "&cEse Gremio esta lleno!"
@@ -298,6 +302,7 @@ codes:
   out: "&c Ese código de invitación está fuera de uso! Por favor, intente otro!"
   info: "&aInformación del código de invitación:\n&aID: &6{code}\n&aUsos: &6{amount}\n&aCreador: a6{creator}\n&aRedentores: &6{redeemers}"
   max: "&c¡Ya tienes demasiados códigos de invitación activos en tu gremio!"
+  invalid-uses: "&cAn invite code must have at least one use!"
 vaults:
   maxed: "&c¡No puedes abrir esta bóveda porque ya tienes la cantidad máxima de bóvedas para tu nivel de gremio!"
   blacklisted: "&cNo puedes poner ese objeto en tu bóveda del gremio porque está en la lista negra!"
@@ -358,6 +363,8 @@ war:
   action-bar-ready: "&b{amount} &asegundos para que el inicio de la guerra! Prepárate tú mismo!"
   winner: "&aLa batalla fue difícil... sangre fue derramada... las lágrimas estaban presentes... pero al final, los poderosos guerreros de &b{guild} &aganaron la batalla!"
   already-accepted: "&cNo puedes aceptar un desafío que ya has aceptado! Ten paciencia!"
+  target-already-challenging: "&c{guild} already has a pending war challenge. Please wait for it to finish."
+  cannot-deny-accepted: "&cYou can't deny a challenge you've already accepted!"
   already-joined: "&c¡Ya te has unido a esta guerra! Espera a que comience!"
   removed-for-size: "&aLos siguientes jugadores han sido eliminados de la guerra para mantener los equipos equilibrados: {players}"
   defend-cooldown: "&b{guild} &cya lucharon recientemente en la arena. ¡Dejenlos recuperar sus fuerza para que los desafíen otra vez!"
@@ -380,3 +387,5 @@ migrate:
   complete: "&aMigración de datos ({amount} guilds) ha sido completada y continuará utilizando este nuevo backend hasta que sea reiniciado. ¡Asegúrate de cambiar tu backend en la configuración a lo que migraste antes de reiniciar!"
   warning: "&b¡Importante! &cEstá a punto de migrar TODOS los datos de su complemento. Se recomienda ALTAMENTE que haga una copia de seguridad de TODOS los datos antes de hacer esto. Si pierde sus datos, NO se pueden recuperar. ¿Estás seguro de que te gustaría continuar? ¡Escriba / guilds confirme para continuar o / guilds cancel para cancelar!"
   cancelled: "&a¡Has cancelado con éxito la migración de datos!"
+gui:
+  unknown-date: "Unknown"

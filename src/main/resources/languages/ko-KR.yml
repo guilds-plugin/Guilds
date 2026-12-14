@@ -124,6 +124,7 @@ request:
   success: "&a당신은 성공적으로 {guild} 의 초대 요청을 수락하였습니다"
   incoming-request: "&a{player}님이 길드 가입을 요청했습니다. /guild invite  {player} 로  길드 가입 권유를 할수있습니다!"
   cooldown: "다른 요청을 {time} 초 동안 보낼 수 없습니다."
+  no-inviters-online: "&cNo one who can invite you to {guild} is online right now."
 error:
   already-in-guild: "&c당신은 이미 길드에 있습니다!"
   no-guild: "&c당신은 길드에 참여하고 있지 않습니다!"
@@ -143,6 +144,7 @@ error:
   console-command: "&c 죄송합니다. 이 명령어는 콘솔에서만 미리 작성할 수 있습니다."
   transfer-same-person: "&c미안합니다, 길드를 이미 그 길드의 리더인 같은 사람에게 옮길 수는 없습니다!"
   player-no-exist: "&c미안합니다, 그 플레이어가 전에 서버에 접속한 적이 없는 것 같아요!"
+  action-stale: "&cThat confirmation is no longer valid. Please run the command again."
 bank:
   balance: "&c길드의 은행은 잔고가 {amount} 있습니다."
   deposit-success: "&a{player} 방금 길드뱅크에 {amount} 입금했어요. 새 총계는 {total} 예요."
@@ -259,6 +261,8 @@ ally:
   not-allied: "&c동맹 목록에 없는 길드는 제거할 수 없습니다!"
   already-requested: "&c현재 이 길드에 대한 대기 중인 동맹 요청이 있습니다!"
   max-allies: "&c이미 해당 티어에 허용된 최대 동맹이 있으므로 동맹 요청을 보내거나 수락할 수 없습니다!"
+  target-max-allies: "&c{guild} already has the max allies allowed for their tier. This alliance can't be formed!"
+  no-pending-request: "&c{guild} has no pending ally request for you to answer!"
 accept:
   not-invited: "&c이 길드는 비공개입니다 / 당신은 길드로부터 초대를 받지 못했습니다."
   guild-full: "&c이 길드가 가득 찼습니다!"
@@ -298,6 +302,7 @@ codes:
   out: "&c초대 코드가 모두 사용되지 않았습니다! 다른 것을 시도하십시오!"
   info: "&a초대 코드 정보:\n&aID: &6{code}\n&a사용: &6{amount}\n&a크리에이터: &6{creator}\n&a구속자: &6{redeemers}"
   max: "&c길드에 이미 활성화된 초대 코드가 너무 많습니다!"
+  invalid-uses: "&cAn invite code must have at least one use!"
 vaults:
   maxed: "&c이미 길드 등급에 대한 최대 금고 수가 있으므로 이 금고를 열 수 없습니다!"
   blacklisted: "&c그 아이템은 블랙리스트에 있으므로 길드 금고에 넣을 수 없습니다!"
@@ -358,6 +363,8 @@ war:
   action-bar-ready: "&b{amount} 전쟁 시작까지 &a초 남음! 준비하세요!"
   winner: "&a전투는 거칠었다... 피가 흘렀다... 눈물이 흘렀다... 그러나 결국 &b{guild} 의 강력한 전사들이 전투에서 승리했습니다!"
   already-accepted: "&c이미 수락한 도전은 수락할 수 없습니다! 인내심을 가지세요!"
+  target-already-challenging: "&c{guild} already has a pending war challenge. Please wait for it to finish."
+  cannot-deny-accepted: "&cYou can't deny a challenge you've already accepted!"
   already-joined: "&c당신은 이미 이 전쟁에 참여했습니다! 시작될 때까지 기다리세요!"
   removed-for-size: "&a다음 플레이어(들) 는 양측을 균등하게 유지하기 위해 전쟁에서 제외되었습니다: {players}"
   defend-cooldown: "&b{guild} &c길드는 이미 최근 투기장에서 스스로를 방어했습니다. 그들이 힘을 되찾고 다시 도전하게하십시오!"
@@ -380,3 +387,5 @@ migrate:
   complete: "&a데이터({amount} 길드) 의 마이그레이션이 완료되었으며 재부팅될 때까지 이 새 백엔드를 계속 사용할 것입니다. 재부팅하기 전에 구성에서 백엔드를 마이그레이션한 것으로 변경해야 합니다!"
   warning: "&b중요! &c모든 플러그인 데이터를 마이그레이션하려고 합니다. 이 작업을 수행하기 전에 모든 데이터를 백업하는 것이 좋습니다. 데이터를 잃어버리면 복구할 수 없습니다. 계속하시겠습니까? 계속하려면 /guilds Confirm을 입력하고 취소하려면 /guilds cancel을 입력하십시오!"
   cancelled: "&a데이터 마이그레이션을 성공적으로 취소했습니다!"
+gui:
+  unknown-date: "Unknown"

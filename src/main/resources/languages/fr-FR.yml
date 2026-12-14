@@ -124,6 +124,7 @@ request:
   success: "&aVous avez demandé une invitation à la guilde {guild}"
   incoming-request: "&a{player} demande à rejoindre la guilde. Envoyez lui une invitation en faisant /guild invite {player}!"
   cooldown: "Vous ne pouvez envoyez de nouvelles requêtes avant {time} secondes."
+  no-inviters-online: "&cNo one who can invite you to {guild} is online right now."
 error:
   already-in-guild: "&Vous êtes déjà dans une guilde !"
   no-guild: "&cVous n'êtes pas dans une guilde !"
@@ -143,6 +144,7 @@ error:
   console-command: "&cDésolé, cette commande ne peut être utilisée que depuis la console."
   transfer-same-person: "&cDésolé, vous ne pouvez pas transférer une guilde à la même personne qui est déjà le chef de cette guilde !"
   player-no-exist: "&cDésolé, il ne semble pas que ce joueur ait déjà été sur le serveur !"
+  action-stale: "&cThat confirmation is no longer valid. Please run the command again."
 bank:
   balance: "&aVotre guilde possède : {amount}."
   deposit-success: "&a{player} vient de déposer {amount} dans la banque de Guilde. Votre nouveau total est de {total}."
@@ -259,6 +261,8 @@ ally:
   not-allied: "&cVous ne pouvez pas supprimer cette guilde, elle n'est pas votre alliée !"
   already-requested: "&cVous avez déjà une demande d'allié en attente auprès de cette guilde !"
   max-allies: "&cVous ne pouvez pas envoyer ou accepter des demandes d'allié car vous avez déjà le nombre maximum d'alliés autorisés pour votre niveau !"
+  target-max-allies: "&c{guild} already has the max allies allowed for their tier. This alliance can't be formed!"
+  no-pending-request: "&c{guild} has no pending ally request for you to answer!"
 accept:
   not-invited: "&cCette guilde est privée / vous n'avez pas reçu d'invitation de la guilde."
   guild-full: "&cCette guilde est pleine"
@@ -298,6 +302,7 @@ codes:
   out: "&cCe code d'invitation n'a plus d'utilisations restantes ! Veuillez en essayer un autre !"
   info: "&aInformation du code d'invitation:\n&aID: &6{code}\n&aUtilisations: &6{amount}\n&aCréateur: &6{creator}\n&aUtilisateur: &6{redeemers}"
   max: "&cVous avez déjà trop de codes d'utilisation actifs dans votre guilde !"
+  invalid-uses: "&cAn invite code must have at least one use!"
 vaults:
   maxed: "&cVous ne pouvez pas ouvrir ce coffre car vous avez déjà le nombre maximum de coffre pour le rang de votre Guilde !"
   blacklisted: "&cVous ne pouvez mettre cet item dans votre coffre fort de guilde."
@@ -358,6 +363,8 @@ war:
   action-bar-ready: "&b{amount} &asecondes restantes pour que la guerre commence! Préparez-vous !"
   winner: "&aLa bataille fût rude... du sang fût versé... les larmes étaient présentes... mais à la fin, les puissants guerriers de &b{guild} &aont gagné la bataille !"
   already-accepted: "&cVous ne pouvez pas accepter un défi déjà accepté ! Soyez patient !"
+  target-already-challenging: "&c{guild} already has a pending war challenge. Please wait for it to finish."
+  cannot-deny-accepted: "&cYou can't deny a challenge you've already accepted!"
   already-joined: "&cVous avez déjà rejoint cette guerre ! Attendez qu'elle commence !"
   removed-for-size: "&aLe(s) joueur(s) suivant(s) a/ont été retiré(s) de la guerre afin de garder chaque camp pair: {players}"
   defend-cooldown: "&b{guild} &chse sont déjà défendus dans l'arène récemment. Laissez-les retrouver leur force et défiez-les une autre fois!"
@@ -380,3 +387,5 @@ migrate:
   complete: "&aLa migration des données ({amount} guilds) est terminée et continuera à utiliser ce nouveau backend jusqu'au redémarrage. Assurez-vous de changer votre backend dans la configuration par ce vers quoi vous avez migré avant de redémarrer !"
   warning: "&bImportant! &cVous êtes sur le point de migrer TOUTES les données de votre plugin. Il est VIVEMENT conseillé de faire une sauvegarde de TOUTES les données avant de le faire. Si vous perdez vos données, elles NE peuvent PAS être récupérées. Êtes-vous sûr de vouloir continuer ? Tapez /guilds confirm pour continuer ou /guilds cancel pour annuler !"
   cancelled: "&aVous avez annulé la migration des données avec succès !"
+gui:
+  unknown-date: "Unknown"

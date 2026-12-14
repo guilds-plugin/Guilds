@@ -124,6 +124,7 @@ request:
   success: "&aPožádal/a jsi cech {guild} o členství"
   incoming-request: "&a{player} zažádal/a o členství ve vašem cechu. Do cechu jej můžeš přizvat pomocí /guild invite {player}!"
   cooldown: "Před odesláním další žádosti o členství musíš počkat {time} sekund."
+  no-inviters-online: "&cNo one who can invite you to {guild} is online right now."
 error:
   already-in-guild: "&cJiž jsi členem jiného cechu!"
   no-guild: "&cNejsi členem žádného cechu!"
@@ -143,6 +144,7 @@ error:
   console-command: "&cOmlouváme se, ale tento příkaz může být proveden pouze pomocí konzole."
   transfer-same-person: "&cOmlouváme se, ale nemůžete převést cech na stejnou osobu, která je již vůdcem tohoto cechu!"
   player-no-exist: "&cOmlouváme se, ale nevypadá to, že by ten to hráč na serveru byl už předtím!"
+  action-stale: "&cThat confirmation is no longer valid. Please run the command again."
 bank:
   balance: "&aVaše cechovní banka je naplněná {amount}."
   deposit-success: "&a{player} právě uložil {amount} do cechovní banky. Vaše cechovní peníze jsou {total}."
@@ -259,6 +261,8 @@ ally:
   not-allied: "&cNemůžete odstranit cech, který není na vašem seznamu spojenců!"
   already-requested: "&cV současné době již máte k tomudle cechu žádost o nevyřízeném spojenectví!"
   max-allies: "&c Nemůžeš poslat nebo příjmout spojenectví, protože již máš maximalní počet spojenectví, které je povolené pro tvoji úroveň cechu!"
+  target-max-allies: "&c{guild} already has the max allies allowed for their tier. This alliance can't be formed!"
+  no-pending-request: "&c{guild} has no pending ally request for you to answer!"
 accept:
   not-invited: "&cTento cech je soukromý / nezískali jste pozvání od cechu."
   guild-full: "&cCech nemá místo pro dalšího hráče!"
@@ -298,6 +302,7 @@ codes:
   out: "&cTento kód pozvání je bez použití! Vyzkoušejte jiný!"
   info: "&aInformace o pozvánkovém kódu:\\n&aID: &6{code}\\n&aPoužití: &6{amount}\\n&aTvůrce: &6{creator}\\n&aČlenové: &6{redeemers}"
   max: "&cVe svém cechu již máte příliš mnoho aktivních pozvánek!"
+  invalid-uses: "&cAn invite code must have at least one use!"
 vaults:
   maxed: "&cTento trezor nelze otevřít, protože již máte k dispozici maximální množství trezorů pro vaší cechovní úroveň!"
   blacklisted: "&cNemůžete dát tuto položku do vašeho cechovního trezoru, protože je na černé listině!"
@@ -358,6 +363,8 @@ war:
   action-bar-ready: "&b{amount}&a sekund do začátku války! Připravte se!"
   winner: "&a Bitva byla drsná... krev byla prolita... byly přítomny slzy... ale nakonec, mocní válečníci &b{guild} &a vyhráli válku!"
   already-accepted: "&cNemůžute příjmout výzvu, kterou jste již přijali! Budťe trpělivý!"
+  target-already-challenging: "&c{guild} already has a pending war challenge. Please wait for it to finish."
+  cannot-deny-accepted: "&cYou can't deny a challenge you've already accepted!"
   already-joined: "&cYou have already joined this war! Wait for it to start!"
   removed-for-size: "&a Následující hráči byli z války odstraněni, aby zůstali obě strany vyrovnané: {players}"
   defend-cooldown: "&b {guild} &již v aréně v poslední době válčili. Nechte je znovu získat sílu a vyzvěte je jindy!"
@@ -380,3 +387,5 @@ migrate:
   complete: "&aPřesun dat ({amount} cechů) byla dokončena a bude tento nový backend používán až do restartování. Než restartujete, nezapomeňte změnit svůj zdroj (backend) v konfiguraci na to, do čeho jste přesouvali!"
   warning: "&bDůležité! &c Chystáte se přesouvat VŠECHNY údaje o vašem pluginu. Důrazně doporučujeme, abyste si před provedením této operace vytvořili zálohu VŠECH dat. Pokud ztratíte data, NEMŮŽETE je obnovit. Opravdu chcete pokračovat? Typ /guilds confirm pro pokračování nebo /guilds cancel zrušit!"
   cancelled: "&aÚspěšně jste zrušili přesun dat!"
+gui:
+  unknown-date: "Unknown"
