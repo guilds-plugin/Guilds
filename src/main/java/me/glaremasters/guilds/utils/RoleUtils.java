@@ -174,7 +174,7 @@ public class RoleUtils {
         final GuildMember member = guild.getMember(player.getUniqueId());
         final GuildRole nextRole = getNextHigherRole(guildHandler, member);
 
-        if (member == null || nextRole == null) {
+        if (member == null || nextRole == null || nextRole.getLevel() <= MASTER_LEVEL) {
             return false;
         }
 
