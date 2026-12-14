@@ -5,7 +5,9 @@ import com.google.common.collect.Maps;
 import me.glaremasters.guilds.Guilds;
 import me.glaremasters.guilds.guild.Guild;
 import me.glaremasters.guilds.guild.GuildHandler;
+import me.glaremasters.guilds.guild.GuildRolePerm;
 import me.glaremasters.guilds.messages.Messages;
+import me.glaremasters.guilds.utils.Constants;
 import me.glaremasters.guilds.utils.MessageUtils;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
@@ -73,16 +75,39 @@ public class ChatListener implements Listener {
         // would also be broadcast to the server. The guild lookup moves across too, since
         // getGuild reads an unsynchronised HashMap.
         Bukkit.getScheduler().runTask(guilds, () -> {
-            final Guild guild = guildHandler.getGuild(player);
-
-            if (guild == null) {
+            // Revalidated at delivery time, not capture time: the toggle may have been turned
+            // off, switched or cleared by a departure, the player may have logged out, and the
+            // role permission may have been revoked while this sat in the scheduler queue.
+            if (!player.isOnline()) {
+                return;
+            }
+            if (playerChatMap.get(player.getUniqueId()) != chatType) {
                 return;
             }
 
+            final Guild guild = guildHandler.getGuild(player);
+
+            if (guild == null) {
+                playerChatMap.remove(player.getUniqueId());
+                return;
+            }
+
+            // Both layers are rechecked: the Bukkit command node the toggle command itself
+            // is gated on, and the guild role permission. Losing authorization clears the
+            // toggle, so the player's next ordinary message is delivered normally instead
+            // of being cancelled by a stale toggle whose delivery always drops it.
             if (chatType.equals(ChatType.GUILD)) {
-                guildHandler.handleGuildChat(guild, player, message);
+                if (player.hasPermission(Constants.BASE_PERM + "chat") && guild.memberHasPermission(player, GuildRolePerm.CHAT)) {
+                    guildHandler.handleGuildChat(guild, player, message);
+                } else {
+                    playerChatMap.remove(player.getUniqueId());
+                }
             } else if (chatType.equals(ChatType.ALLY)) {
-                guildHandler.handleAllyChat(guild, player, message);
+                if (player.hasPermission(Constants.BASE_PERM + "chat") && guild.memberHasPermission(player, GuildRolePerm.ALLY_CHAT)) {
+                    guildHandler.handleAllyChat(guild, player, message);
+                } else {
+                    playerChatMap.remove(player.getUniqueId());
+                }
             }
         });
     }

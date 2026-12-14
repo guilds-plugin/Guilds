@@ -74,14 +74,13 @@ internal class CommandKick : BaseCommand() {
         ClaimUtils.kickMember(user, player, guild, settingsManager)
         guild.removeMember(asMember)
         guildHandler.removeFromMemberCache(user.uniqueId)
+        guildHandler.removeFromChat(user.uniqueId)
         currentCommandIssuer.sendInfo(Messages.BOOT__SUCCESSFUL, "{player}", user.name)
         guild.sendMessage(currentCommandManager, Messages.BOOT__PLAYER_KICKED, "{player}", user.name, "{kicker}", player.name)
 
         if (!user.isOnline) {
             return
         }
-
-        guildHandler.removeFromChat(user.uniqueId)
 
         currentCommandManager.getCommandIssuer(user).sendInfo(Messages.BOOT__KICKED, "{kicker}", player.name)
     }

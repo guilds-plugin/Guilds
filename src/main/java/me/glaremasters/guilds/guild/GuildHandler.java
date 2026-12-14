@@ -283,7 +283,10 @@ public class GuildHandler {
      */
     public void removeGuild(@NotNull Guild guild) {
         vaults.remove(guild);
-        guild.getMembers().forEach(member -> removeFromMemberCache(member.getUuid()));
+        guild.getMembers().forEach(member -> {
+            removeFromMemberCache(member.getUuid());
+            removeFromChat(member.getUuid());
+        });
         guilds.remove(guild.getId());
 
         guildsPlugin.enqueueGuildDelete(guild.getId().toString());
