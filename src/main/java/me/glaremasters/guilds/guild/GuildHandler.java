@@ -593,7 +593,7 @@ public class GuildHandler {
      * @return a list of the names of the invited guilds, or an empty list if the player has not been invited to any guilds
      */
     public List<String> getInvitedGuilds(OfflinePlayer player) {
-        return guilds.values().stream().filter(guild -> guild.getInvitedMembers().contains(player.getUniqueId())).map(Guild::getName).collect(Collectors.toList());
+        return guilds.values().stream().filter(guild -> guild.getInvitedMembers().contains(player.getUniqueId())).map(Guild::getName).map(ACFBukkitUtil::removeColors).collect(Collectors.toList());
     }
 
     /**
@@ -1225,6 +1225,7 @@ public class GuildHandler {
         return Stream.concat(getInvitedGuilds(player).stream(),
                 getPublicGuilds().stream())
                 .map(ACFBukkitUtil::removeColors)
+                .distinct()
                 .collect(Collectors.toList());
     }
 
