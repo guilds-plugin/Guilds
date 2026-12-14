@@ -124,6 +124,7 @@ request:
   success: "&aVocê pediu para entrar em {guild} com sucesso"
   incoming-request: "&a{player} está solicitando participar da guild, Mande um convite para eles utilizando o comando /guild invite {player}!"
   cooldown: "Você não pode enviar outra solicitação por {time} segundos."
+  no-inviters-online: "&cNo one who can invite you to {guild} is online right now."
 error:
   already-in-guild: "&cVocê já está em uma guild!"
   no-guild: "&cVocê não está em uma guild!"
@@ -143,6 +144,7 @@ error:
   console-command: "&cDesculpe, este comando só pode ser executado pelo console."
   transfer-same-person: "&cDesculpe, você não pode transferir uma guilda para a mesma pessoa que já é a dona da guilda!"
   player-no-exist: "&cDesculpe, não parece que o jogador foi visto alguma vez no servidor!"
+  action-stale: "&cThat confirmation is no longer valid. Please run the command again."
 bank:
   balance: "&aSua guild tem um saldo de {amount}."
   deposit-success: "&aO jogador {player} depositou {amount} no Banco da Guilda. Seu novo total é de {total}."
@@ -259,6 +261,8 @@ ally:
   not-allied: "&cVocê não pode remover uma guild que não está na lista de aliadas!"
   already-requested: "&cVocê já enviou um convite para esta guild, tenha paciência!"
   max-allies: "&cVocê nâo pode enviar ou aceitar alianças porque você já possui o máximo de aliados permitidos para seu nível!"
+  target-max-allies: "&c{guild} already has the max allies allowed for their tier. This alliance can't be formed!"
+  no-pending-request: "&c{guild} has no pending ally request for you to answer!"
 accept:
   not-invited: "&cEsta guild é privada / você não recebeu nenhum convite da guild."
   guild-full: "&cEsta guild está cheia!"
@@ -298,6 +302,7 @@ codes:
   out: "&cEsse código de convite não tem mais nenhum uso restante! Por favor, tente outro!"
   info: "&aInformações sobre o código de convite:\n&aCódigo: &6{code}\n&aUsos: &6{amount}\n&aCriador: &6{creator}\n&aUtilizadores: &6{redeemers}"
   max: "&cVocê já tem muitos códigos de convite ativos em sua guild!"
+  invalid-uses: "&cAn invite code must have at least one use!"
 vaults:
   maxed: "&cVocê não pode abrir esse cofre, pois já tem a quantidade máxima de cofres disponivel para a camada de sua guild!"
   blacklisted: "&cVocê não pode oclocar este item no Cofre da sua Guilda porque ele está na lista negra!"
@@ -358,6 +363,8 @@ war:
   action-bar-ready: "&b{amount} &asegundos restantes para a guerra iniciar! Preparem-se!"
   winner: "&aA batalha foi difícil... sangue foi derramado... lágrimas caíram... mas no final, os poderosos guerreiros da guilda &b{guild} &avenceram a batalha!"
   already-accepted: "&cVocê não pode aceitar um desafio que você já aceitou! Seja paciente!"
+  target-already-challenging: "&c{guild} already has a pending war challenge. Please wait for it to finish."
+  cannot-deny-accepted: "&cYou can't deny a challenge you've already accepted!"
   already-joined: "&cVocê já entrou nessa guerra! Aguarde ela iniciar!"
   removed-for-size: "&aO(s) seguinte(s) jogador(es) foram removidos da guerra para manter ambos os lados iguais: {players}"
   defend-cooldown: "&bA guilda {guild} &cdefendeu-se na arena recentemente. Deixe-os recuperar suas forças e desafie-os mais tarde!"
@@ -380,3 +387,5 @@ migrate:
   complete: "&aA migração de dados ({amount} guildas) está completa e irá continur a usar este novo backend até ser reiniciada. Certifique-se de alterar seu backend nas configurações para a qual você migrou antes de reiniciar!"
   warning: "&bImportante! &cVocê está prestes a migrar TODOS os seus dados do plugin. É ALTAMENTE RECOMENDÁVEL que você faça um backup de TODOS os dados antes de fazer isso. Se você perder seus dados, eles não poderão ser recuperados. Você tem certeza que deseja continuar? Digite /guilds confirm para continuar ou /guilds cancel para cancelar!"
   cancelled: "&aVocê cancelou a migração dos dados!"
+gui:
+  unknown-date: "Unknown"
