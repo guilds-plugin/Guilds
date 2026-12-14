@@ -1,6 +1,7 @@
 package me.glaremasters.guilds.commands.gui
 
 import co.aikar.commands.BaseCommand
+import co.aikar.commands.InvalidCommandArgument
 import co.aikar.commands.annotation.CommandAlias
 import co.aikar.commands.annotation.CommandCompletion
 import co.aikar.commands.annotation.CommandPermission
@@ -14,6 +15,7 @@ import me.glaremasters.guilds.Guilds
 import me.glaremasters.guilds.exceptions.ExpectationNotMet
 import me.glaremasters.guilds.exceptions.InvalidTierException
 import me.glaremasters.guilds.guild.Guild
+import me.glaremasters.guilds.guild.GuildHandler
 import me.glaremasters.guilds.messages.Messages
 import me.glaremasters.guilds.utils.Constants
 import org.bukkit.entity.Player
@@ -22,6 +24,9 @@ import org.bukkit.entity.Player
 internal class CommandGUI : BaseCommand() {
     @Dependency
     lateinit var guilds: Guilds
+
+    @Dependency
+    lateinit var guildHandler: GuildHandler
 
     @Subcommand("buff")
     @Description("{@@descriptions.buff}")
@@ -37,9 +42,20 @@ internal class CommandGUI : BaseCommand() {
 
     @Subcommand("info")
     @Description("{@@descriptions.info}")
-    @Syntax("")
+    @Syntax("%optional %guild")
     @CommandPermission(Constants.BASE_PERM + "info")
-    fun info(player: Player, guild: Guild) {
+    @CommandCompletion("@guilds")
+    fun info(player: Player, @Optional guildName: String?) {
+        // Resolved by hand rather than through the Guild context: the context either means the
+        // sender's own guild or throws on a missing flag argument, and neither fits an optional
+        // positional name. A guildless player can still view public information about a guild.
+        // No @Values here (see #842): completion only, the handler answers with its own message.
+        val guild = if (guildName == null) {
+            guildHandler.getGuild(player) ?: throw InvalidCommandArgument(Messages.ERROR__NO_GUILD)
+        } else {
+            guildHandler.getGuild(guildName) ?: throw InvalidCommandArgument(Messages.ERROR__GUILD_NO_EXIST)
+        }
+
         guilds.guiHandler.info.get(guild, player).open(player)
     }
 

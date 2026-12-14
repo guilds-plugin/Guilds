@@ -11,6 +11,7 @@ import {
     clickSlot,
     containerItems,
     contentItems,
+    currentWindowTitle,
     cursorItem,
     guildList,
     guildMembers,
@@ -20,8 +21,9 @@ import {
     openItems,
     ownItemWindowSlot,
     playerInventoryStart,
+    teleportAndSettle,
 } from '../plugins/support/state.js';
-import { money, stripColors } from '../plugins/support/text.js';
+import { money, sleep, stripColors } from '../plugins/support/text.js';
 
 /**
  * Every Guilds inventory, driven through Plugwright's live GUI handles and locators.
@@ -65,6 +67,34 @@ test('the info GUI renders the guild it was opened for', async ({ player, guilds
 
     // guis.guild-info.home-empty, because no home is set yet.
     expect(hasLoreFragment(player, ITEM.homeEmpty)).toBe(true);
+});
+
+test('a non-member can view another guild info without the member-only items', async ({ player, createPlayer, guilds }) => {
+    const guild = await guilds.createGuild(player);
+    await guilds.run(player, '/guild motd set secret-motd');
+    await expect(player).toHaveReceivedMessage(MSG.motdSet('secret-motd'));
+
+    const outsider = await createPlayer({ username: guilds.playerName() });
+    await openGui(outsider, `/guild info ${guild}`, GUI.info);
+
+    // Public information, already visible in the guild list.
+    expect(names(outsider)).toContain(ITEM.infoTier);
+    expect(names(outsider)).toContain(ITEM.infoBank);
+    expect(names(outsider)).toContain(ITEM.infoMembers);
+    expect(names(outsider)).toContain(ITEM.infoStatus);
+
+    // Member-only: home coordinates and teleport, vault access, and the MOTD.
+    expect(names(outsider)).not.toContain('Guild Home');
+    expect(names(outsider)).not.toContain(ITEM.infoVaults);
+    expect(names(outsider)).not.toContain(ITEM.infoMotd);
+    expect(hasLoreFragment(outsider, 'secret-motd')).toBe(false);
+    expect(hasLoreFragment(outsider, ITEM.homeEmpty)).toBe(false);
+});
+
+test('info for a guild that does not exist says so', async ({ player, guilds }) => {
+    await guilds.createGuild(player);
+
+    await commandWithout(player, guilds, '/guild info NOSUCHGUILD', MSG.guildNoExist, ITEM.infoTier);
 });
 
 test('the info GUI follows the guild it is showing', async ({ player, createPlayer, guilds }) => {
@@ -430,4 +460,96 @@ test('the info GUI is reachable and shows a home once one is set', async ({ play
     await openGui(player, '/guild info', GUI.info);
     expect(hasLoreFragment(player, '300')).toBe(true);
     expect(hasLoreFragment(player, '-300')).toBe(true);
+});
+
+const STALE_HOME = { x: 320, y: 90, z: -240 };
+const STALE_AWAY = { x: -320, y: 90, z: 240 };
+
+async function guildWithHome(player: any, guilds: any) {
+    const guild = await guilds.createGuild(player);
+    await guilds.setBank(guild, SETHOME_COST);
+    const home = await teleportAndSettle(player, STALE_HOME.x, STALE_HOME.y, STALE_HOME.z);
+    await guilds.run(player, '/guild sethome');
+    await expect(player).toHaveReceivedMessage(MSG.sethomeSuccess);
+    return { guild, home };
+}
+
+function farFromHome(player: any, home: { x: number; y: number; z: number }): boolean {
+    const p = player.bot.entity.position;
+    return Math.hypot(p.x - home.x, p.y - home.y, p.z - home.z) > 10;
+}
+
+test('a stale info GUI cannot teleport a kicked member home', async ({ player, createPlayer, guilds }) => {
+    const { guild, home } = await guildWithHome(player, guilds);
+    const member = await createPlayer({ username: guilds.playerName() });
+    await guilds.addMember(player, member, guild);
+    await teleportAndSettle(member, STALE_AWAY.x, STALE_AWAY.y, STALE_AWAY.z);
+
+    const handle = await openGui(member, '/guild info', GUI.info);
+    expect(names(member)).toContain('Guild Home');
+
+    await guilds.run(player, `/guild kick ${member.username}`);
+    await expect(player).toHaveReceivedMessage(MSG.kickSuccess(member.username));
+
+    const clicking = member.getMessageBufferIndex();
+    await handle.locator(item => stripColors(item.displayName).includes('Guild Home')).click({ timeout: 10_000 });
+    await sleep(1_500);
+
+    expect(farFromHome(member, home)).toBe(true);
+    expect(member.messageBuffer.slice(clicking).map(stripColors).join('\n')).not.toContain(MSG.homeTeleported);
+    expect(currentWindowTitle(member)).toContain(GUI.info);
+});
+
+test('a stale info GUI cannot teleport anyone home after the guild is deleted', async ({ player, createPlayer, guilds }) => {
+    const { guild, home } = await guildWithHome(player, guilds);
+    const member = await createPlayer({ username: guilds.playerName() });
+    await guilds.addMember(player, member, guild);
+    await teleportAndSettle(member, STALE_AWAY.x, STALE_AWAY.y, STALE_AWAY.z);
+
+    const handle = await openGui(member, '/guild info', GUI.info);
+    expect(names(member)).toContain('Guild Home');
+
+    await guilds.run(player, '/guild delete');
+    await expect(player).toHaveReceivedMessage(MSG.deleteWarning);
+    await guilds.confirm(player);
+    await expect(player).toHaveReceivedMessage(MSG.deleteSuccess(guild));
+
+    const clicking = member.getMessageBufferIndex();
+    await handle.locator(item => stripColors(item.displayName).includes('Guild Home')).click({ timeout: 10_000 });
+    await sleep(1_500);
+
+    expect(farFromHome(member, home)).toBe(true);
+    expect(member.messageBuffer.slice(clicking).map(stripColors).join('\n')).not.toContain(MSG.homeTeleported);
+});
+
+test('a vault picker left open by a kicked member opens nothing', async ({ player, createPlayer, guilds }) => {
+    const guild = await guilds.createGuild(player);
+    const member = await createPlayer({ username: guilds.playerName() });
+    await guilds.addMember(player, member, guild);
+
+    const picker = await openGui(member, '/guild vault', GUI.vaultPicker);
+    expect(picker).toBeDefined();
+
+    await guilds.run(player, `/guild kick ${member.username}`);
+    await expect(player).toHaveReceivedMessage(MSG.kickSuccess(member.username));
+
+    await picker.locator(item => item.name === 'chest').click({ timeout: 10_000 });
+    await sleep(1_500);
+
+    expect(currentWindowTitle(member)).toContain(GUI.vaultPicker);
+});
+
+test('an admin can still open another guild vault through a stale-free picker and directly', async ({ player, createPlayer, guilds }) => {
+    const guild = await guilds.createGuild(player);
+    const outsider = await createPlayer({ username: guilds.playerName() });
+
+    await guilds.grant(outsider, 'guilds.command.admin');
+    await guilds.awaitEffect(outsider, `/guild admin motd ${guild}`, MSG.motdNotSet);
+
+    const picker = await openGui(outsider, `/guild admin vault ${guild}`, GUI.vaultPicker);
+    await picker.locator(item => item.name === 'chest').click({ timeout: 10_000 });
+    await awaitGui(outsider, GUI.vault);
+
+    await closeGui(outsider);
+    await openGui(outsider, `/guild admin vault ${guild} 1`, GUI.vault);
 });

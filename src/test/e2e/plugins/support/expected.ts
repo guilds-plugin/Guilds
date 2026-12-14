@@ -41,6 +41,8 @@ export const ITEM = {
     infoStatus: 'Guild Status',
     /** guis.guild-info.vault-name */
     infoVaults: 'Guild Vaults',
+    /** guis.guild-info.motd-name */
+    infoMotd: 'Guild MOTD',
     /** guis.guild-info.home-empty, shown when no home is set */
     homeEmpty: 'Not Set',
     /** guis.vault-picker.unlocked / .locked */

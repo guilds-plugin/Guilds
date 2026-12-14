@@ -37,7 +37,13 @@ class InfoGUI(private val guilds: Guilds, private val settingsManager: SettingsM
         return gui
     }
 
+    // The registered instance only: a stale GUI for a deleted guild still lists its old
+    // members, and membership alone would let its home button teleport after deletion.
+    private fun isMember(guild: Guild, player: Player): Boolean =
+        guildHandler.getGuild(guild.id) === guild && guild.getMember(player.uniqueId) != null
+
     private fun addItems(gui: Gui, guild: Guild, player: Player) {
+        val member = isMember(guild, player)
         val tier = guildHandler.getGuildTier(guild.tier.level)!!
 
         val statusMaterial = if (guild.isPrivate) settingsManager.getProperty(GuildInfoSettings.STATUS_MATERIAL_PRIVATE) else settingsManager.getProperty(GuildInfoSettings.STATUS_MATERIAL_PUBLIC)
@@ -49,9 +55,14 @@ class InfoGUI(private val guilds: Guilds, private val settingsManager: SettingsM
         generateItem(gui, settingsManager.getProperty(GuildInfoSettings.BANK_DISPLAY), settingsManager.getProperty(GuildInfoSettings.BANK_MATERIAL), settingsManager.getProperty(GuildInfoSettings.BANK_NAME), settingsManager.getProperty(GuildInfoSettings.BANK_LORE).map { l -> l.replace("{current}", EconomyUtils.format(guild.balance)).replace("{max}", EconomyUtils.format(tier.maxBankBalance)) }, 2, 4)
         generateMembersItem(gui, guild, player)
         generateItem(gui, settingsManager.getProperty(GuildInfoSettings.STATUS_DISPLAY), statusMaterial, settingsManager.getProperty(GuildInfoSettings.STATUS_NAME), settingsManager.getProperty(GuildInfoSettings.STATUS_LORE).map { l -> l.replace("{status}", statusString) }, 2, 6)
-        generateHomeItem(gui, guild, player, home)
-        generateVaultItem(gui, guild, player)
-        generateItem(gui, settingsManager.getProperty(GuildInfoSettings.MOTD_DISPLAY), settingsManager.getProperty(GuildInfoSettings.MOTD_MATERIAL), settingsManager.getProperty(GuildInfoSettings.MOTD_NAME), settingsManager.getProperty(GuildInfoSettings.MOTD_LORE).map { l -> l.replace("{motd}", motd) }, 1, 5)
+        // Non-members see only the public information already shown in the guild list (name,
+        // status, tier, bank, member count). Home coordinates, the MOTD and vault access are
+        // member-only; the MOTD was never public on any existing surface, private guild or not.
+        if (member) {
+            generateHomeItem(gui, guild, player, home)
+            generateVaultItem(gui, guild, player)
+            generateItem(gui, settingsManager.getProperty(GuildInfoSettings.MOTD_DISPLAY), settingsManager.getProperty(GuildInfoSettings.MOTD_MATERIAL), settingsManager.getProperty(GuildInfoSettings.MOTD_NAME), settingsManager.getProperty(GuildInfoSettings.MOTD_LORE).map { l -> l.replace("{motd}", motd) }, 1, 5)
+        }
     }
 
     private fun generateItem(gui: Gui, add: Boolean, material: String, name: String, lore: List<String>, x: Int, y: Int) {
@@ -86,6 +97,11 @@ class InfoGUI(private val guilds: Guilds, private val settingsManager: SettingsM
         val item = GuiItem(GuiUtils.createItem(settingsManager.getProperty(GuildInfoSettings.HOME_MATERIAL), settingsManager.getProperty(GuildInfoSettings.HOME_NAME), settingsManager.getProperty(GuildInfoSettings.HOME_LORE).map { l -> l.replace("{coords}", home) }))
         item.setAction { event ->
             event.isCancelled = true
+            // Rechecked at click time: membership may have changed while this GUI sat open.
+            // Before the cooldown check so a stale click does not consume one.
+            if (!isMember(guild, player)) {
+                return@setAction
+            }
             if (cooldownHandler.hasCooldown(cooldownName, player.uniqueId)) {
                 manager.getCommandIssuer(player).sendInfo(Messages.HOME__COOLDOWN, "{amount}", cooldownHandler.getRemaining(cooldownName, player.uniqueId).toString())
                 return@setAction
@@ -148,7 +164,7 @@ class InfoGUI(private val guilds: Guilds, private val settingsManager: SettingsM
         val item = GuiItem(GuiUtils.createItem(settingsManager.getProperty(GuildInfoSettings.VAULT_MATERIAL), settingsManager.getProperty(GuildInfoSettings.VAULT_NAME), settingsManager.getProperty(GuildInfoSettings.VAULT_LORE)))
         item.setAction { event ->
             event.isCancelled = true
-            if (!guild.memberHasPermission(player, GuildRolePerm.OPEN_VAULT)) {
+            if (!isMember(guild, player) || !guild.memberHasPermission(player, GuildRolePerm.OPEN_VAULT)) {
                 return@setAction
             }
             guilds.guiHandler.vaults.get(guild, player).open(event.whoClicked)

@@ -260,6 +260,11 @@ function windowTitle(window: unknown): string {
     return stripColors(titleText((window as { title?: unknown } | null)?.title));
 }
 
+/** The title of the window the bot currently has open, for stale-window assertions. */
+export function currentWindowTitle(player: PlayerWrapper): string {
+    return windowTitle(player.bot.currentWindow);
+}
+
 /**
  * Opens a Guilds GUI by running `command` and waiting for a window titled `title` to appear.
  *
