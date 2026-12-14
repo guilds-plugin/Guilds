@@ -25,6 +25,16 @@ import { secondsRemaining, sleep, stripColors } from '../plugins/support/text.js
 const HOME = { x: 320, y: 90, z: -240 };
 const ELSEWHERE = { x: -320, y: 90, z: 240 };
 
+/**
+ * Builds a dry stone platform with cleared headroom at a teleport spot. Terrain at a fixed
+ * coordinate varies with the world seed: without this a bot can settle in water, inside tree
+ * leaves or on a slope, then drown, suffocate or drift during a warmup window.
+ */
+async function platformAt(guilds: any, x: number, z: number): Promise<void> {
+    await guilds.console(`fill ${x - 2} 63 ${z - 2} ${x + 2} 63 ${z + 2} minecraft:stone`);
+    await guilds.console(`fill ${x - 2} 64 ${z - 2} ${x + 2} 68 ${z + 2} minecraft:air`);
+}
+
 test('a home can be set, teleported to and deleted', async ({ player, guilds }) => {
     const guild = await guilds.createGuild(player);
     // cost.sethome is charged from the bank, not from the player.
@@ -152,7 +162,8 @@ test('the info GUI shows the home and teleports to it', async ({ player, guilds 
     expect(contentItems(player).some(item => stripColors(item.displayName).includes('Guild Home'))).toBe(true);
     expect(hasLoreFragment(player, ITEM.homeEmpty)).toBe(true);
 
-    const home = await teleportAndSettle(player, HOME.x, HOME.y, HOME.z);
+    await platformAt(guilds, HOME.x, HOME.z);
+    const home = await teleportAndSettle(player, HOME.x, 66, HOME.z);
     await guilds.run(player, '/guild sethome');
     await expect(player).toHaveReceivedMessage(MSG.sethomeSuccess);
 
@@ -169,12 +180,15 @@ test('the info GUI shows the home and teleports to it', async ({ player, guilds 
         }
     }
 
-    await teleportAndSettle(player, ELSEWHERE.x, ELSEWHERE.y, ELSEWHERE.z);
+    await platformAt(guilds, ELSEWHERE.x, ELSEWHERE.z);
+    await teleportAndSettle(player, ELSEWHERE.x, 66, ELSEWHERE.z);
     await settleStrictly(player);
 
     // guis.guild-info.home-teleport is enabled in the staged config, so clicking the home button
     // goes through the same code path as /guild home.
     const handle = await openGui(player, '/guild info', GUI.info);
+    // No second settle here: if it ever re-teleports the bot, the teleport closes the
+    // inventory the locator is about to click in.
     await handle.locator(item => stripColors(item.displayName).includes('Guild Home')).click({ timeout: 10_000 });
 
     // The InfoGUI home button has no warmup bypass, so this waits out the staged 5s warmup.
@@ -235,17 +249,17 @@ async function stripWarmupBypass(guilds: any, actor: any, guild: string): Promis
  * a 5s window, so warmup scenarios settle strictly first.
  */
 async function settleStrictly(player: any): Promise<void> {
-    const start = Date.now();
-    let stillSince = Date.now();
-    let previous = player.bot.entity.position.clone();
-    while (Date.now() - start < 15_000) {
-        await sleep(200);
-        const current = player.bot.entity.position;
-        if (current.distanceTo(previous) > 0.01) {
-            stillSince = Date.now();
-            previous = current.clone();
-        }
-        if (Date.now() - stillSince >= 1_000) return;
+    // Windowed total displacement, not per-poll deltas: on a slow runner movement packets
+    // arrive in bursts, and a per-poll threshold resets forever even though the bot is at
+    // rest. Two seconds inside 0.1 block also bounds drift over the 5s warmup well below
+    // the plugin's 1-block cancellation threshold. Never re-teleport while waiting: terrain
+    // at a fixed coordinate varies with the world seed, and a bot sliding to flat ground or
+    // sinking to a floor needs uninterrupted time to come to rest wherever it landed.
+    const deadline = Date.now() + 60_000;
+    while (Date.now() < deadline) {
+        const startPos = player.bot.entity.position.clone();
+        await sleep(2_000);
+        if (player.bot.entity.position.distanceTo(startPos) < 0.1) return;
     }
     throw new Error(`${player.username} never came to rest for the warmup scenario`);
 }
@@ -253,13 +267,18 @@ async function settleStrictly(player: any): Promise<void> {
 async function warmupActor(player: any, createPlayer: any, guilds: any) {
     const guild = await guilds.createGuild(player);
     await guilds.setBank(guild, SETHOME_COST);
-    const home = await teleportAndSettle(player, HOME.x, HOME.y, HOME.z);
+    await platformAt(guilds, HOME.x, HOME.z);
+    const home = await teleportAndSettle(player, HOME.x, 66, HOME.z);
     await guilds.run(player, '/guild sethome');
     await expect(player).toHaveReceivedMessage(MSG.sethomeSuccess);
 
     const member = await createPlayer({ username: guilds.playerName() });
     await guilds.addMember(player, member, guild);
-    const away = await teleportAndSettle(member, ELSEWHERE.x, ELSEWHERE.y, ELSEWHERE.z);
+    // Dry platforms with cleared headroom at both spots: terrain varies with the world seed,
+    // and a bot easing downhill, bobbing in water or suffocating in leaves can never pass a
+    // strict stillness check, let alone stay inside the 1-block warmup threshold for 5s.
+    await platformAt(guilds, ELSEWHERE.x, ELSEWHERE.z);
+    const away = await teleportAndSettle(member, ELSEWHERE.x, 66, ELSEWHERE.z);
     await stripWarmupBypass(guilds, member, guild);
     await settleStrictly(member);
     return { guild, member, home, away };
@@ -274,6 +293,7 @@ test('a warmup teleport completes when nothing interrupts it', async ({ player, 
     const { member, home } = await warmupActor(player, createPlayer, guilds);
     try {
         const going = member.getMessageBufferIndex();
+        await settleStrictly(member);
         await guilds.run(member, '/guild home');
         await expectReceived(member, MSG.homeWarmup, going);
         await expectReceived(member, MSG.homeTeleported, going, 15_000);
@@ -287,6 +307,7 @@ test('moving during warmup cancels the teleport', async ({ player, createPlayer,
     const { member, home, away } = await warmupActor(player, createPlayer, guilds);
     try {
         const going = member.getMessageBufferIndex();
+        await settleStrictly(member);
         await guilds.run(member, '/guild home');
         await expectReceived(member, MSG.homeWarmup, going);
 
@@ -302,6 +323,7 @@ test('changing world during warmup cancels instead of throwing', async ({ player
     const { member, home } = await warmupActor(player, createPlayer, guilds);
     try {
         const going = member.getMessageBufferIndex();
+        await settleStrictly(member);
         await guilds.run(member, '/guild home');
         await expectReceived(member, MSG.homeWarmup, going);
 
@@ -317,6 +339,7 @@ test('being kicked during warmup cancels the teleport', async ({ player, createP
     const { member, home } = await warmupActor(player, createPlayer, guilds);
     try {
         const going = member.getMessageBufferIndex();
+        await settleStrictly(member);
         await guilds.run(member, '/guild home');
         await expectReceived(member, MSG.homeWarmup, going);
 
@@ -332,6 +355,7 @@ test('deleting the home during warmup reports that no home is set', async ({ pla
     const { member, home } = await warmupActor(player, createPlayer, guilds);
     try {
         const going = member.getMessageBufferIndex();
+        await settleStrictly(member);
         await guilds.run(member, '/guild home');
         await expectReceived(member, MSG.homeWarmup, going);
 
@@ -350,6 +374,7 @@ test('disconnecting during warmup does not teleport after reconnecting past the 
     const { member, home } = await warmupActor(player, createPlayer, guilds);
     try {
         const going = member.getMessageBufferIndex();
+        await settleStrictly(member);
         await guilds.run(member, '/guild home');
         await expectReceived(member, MSG.homeWarmup, going);
 

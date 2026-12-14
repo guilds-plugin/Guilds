@@ -18,6 +18,7 @@ import me.glaremasters.guilds.api.events.GuildRemoveEvent
 import me.glaremasters.guilds.configuration.sections.CooldownSettings
 import me.glaremasters.guilds.cooldowns.Cooldown
 import me.glaremasters.guilds.cooldowns.CooldownHandler
+import me.glaremasters.guilds.exceptions.ExpectationNotMet
 import me.glaremasters.guilds.guild.Guild
 import me.glaremasters.guilds.guild.GuildHandler
 import me.glaremasters.guilds.messages.Messages
@@ -49,7 +50,10 @@ internal class CommandLeave : BaseCommand() {
     @CommandPermission(Constants.BASE_PERM + "leave")
     @Conditions("NotMigrating")
     fun leave(player: Player, guild: Guild) {
-        if (guild.isMaster(player)) currentCommandIssuer.sendInfo(Messages.LEAVE__WARNING_GUILDMASTER) else currentCommandIssuer.sendInfo(Messages.LEAVE__WARNING)
+        // Captured now: promotion or demotion between prompt and confirm must not silently
+        // turn a plain leave into a guild deletion (or the scary warning into a quiet leave).
+        val wasMaster = guild.isMaster(player)
+        if (wasMaster) currentCommandIssuer.sendInfo(Messages.LEAVE__WARNING_GUILDMASTER) else currentCommandIssuer.sendInfo(Messages.LEAVE__WARNING)
 
         val cooldownName = Cooldown.Type.Join.name
         val cooldownTime = settingsManager.getProperty(CooldownSettings.JOIN)
@@ -57,6 +61,23 @@ internal class CommandLeave : BaseCommand() {
 
         actionHandler.addAction(player, object : ConfirmAction {
             override fun accept() {
+                if (guildHandler.isMigrating) {
+                    actionHandler.removeAction(player)
+                    throw ExpectationNotMet(Messages.ERROR__MIGRATING)
+                }
+                if (guildHandler.getGuild(guild.id) !== guild) {
+                    actionHandler.removeAction(player)
+                    throw ExpectationNotMet(Messages.ERROR__GUILD_NO_EXIST)
+                }
+                if (guild.getMember(player.uniqueId) == null) {
+                    actionHandler.removeAction(player)
+                    throw ExpectationNotMet(Messages.ERROR__NO_GUILD)
+                }
+                if (guild.isMaster(player) != wasMaster) {
+                    actionHandler.removeAction(player)
+                    throw ExpectationNotMet(Messages.ERROR__ACTION_STALE)
+                }
+
                 val event = GuildLeaveEvent(player, guild)
                 Bukkit.getPluginManager().callEvent(event)
 
