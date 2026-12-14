@@ -124,6 +124,7 @@ request:
   success: "&aPomyślnie wysłano prośbę o dołączenie do {guild}"
   incoming-request: "&a{player} chcę dołączyć do gildii. Wyślij mu zaproszenie używając /guild invite {player}!"
   cooldown: "Nie możesz wysłać kolejnej prośby poczekaj {time} sekund."
+  no-inviters-online: "&cNo one who can invite you to {guild} is online right now."
 error:
   already-in-guild: "&cJesteś już w gildii!"
   no-guild: "&cNie jesteś w gildii!"
@@ -143,6 +144,7 @@ error:
   console-command: "&cPrzepraszamy, to polecenie może być egzekwowane tylko przez konsole."
   transfer-same-person: "&cPrzepraszamy, nie możesz przekazać gildii osobie która jest już leaderem tej gildii!"
   player-no-exist: "&cPrzepraszamy, wygląda na to że tego gracza nie było jeszcze na serwerze!"
+  action-stale: "&cThat confirmation is no longer valid. Please run the command again."
 bank:
   balance: "&aPieniądze gildii: {amount}."
   deposit-success: "&a{player} własnie wpłacił {amount} z Banku Gildii. Wasz nowy balans to {total}."
@@ -259,6 +261,8 @@ ally:
   not-allied: "&cNie możesz usunąć gildii która nie jest twoim sojusznikiem!"
   already-requested: "&cPosiadasz już prośbę o sojusz dla tej gildii która nie została jeszcze rozpatrzona!"
   max-allies: "&cNie możesz wysłać lub zaakceptować zgłoszeń sojuszu, ponieważ osiągnięto maksymalną liczbę dla aktualnego tieru."
+  target-max-allies: "&c{guild} already has the max allies allowed for their tier. This alliance can't be formed!"
+  no-pending-request: "&c{guild} has no pending ally request for you to answer!"
 accept:
   not-invited: "&cTa gildia jest prywatna / Nie otrzymałeś zaproszenia do tej gildii."
   guild-full: "&cTa gildia jest pełna!"
@@ -298,6 +302,7 @@ codes:
   out: "&cTen kod zaproszenia jest nieużywany! Spróbuj innego!"
   info: "&aInformacje o kodzie zaproszenia:\n&aID: &6{code}\n&aUżywa: &6{amount}\n&aTwórca: &6{creator}\n&aOdkupiciele: &6{redeemers}"
   max: "&cMasz już za dużo aktywnych kodów zaproszeń w swojej gildii!"
+  invalid-uses: "&cAn invite code must have at least one use!"
 vaults:
   maxed: "&cNie możesz otworzyć tego skarbca, ponieważ masz już maksymalną liczbę skarbców dla swojego Poziomu Gildii!"
   blacklisted: "&cNie możesz umieścić tego przedmiotu w skarbcu gildii, ponieważ jest on na czarnej liście!"
@@ -358,6 +363,8 @@ war:
   action-bar-ready: "&b{amount} &aseconds pozostało aż rozpocznie się wojna! Przygotuj się!"
   winner: "&aBitwa była szorstka... krew została rozlana... łzy były wylane... ale w końcu potężni wojownicy &b{guild} &awygrali bitwę!"
   already-accepted: "&cNie możesz zaakceptować wyzwania, które już zaakceptowałeś! Bądź cierpliwy!"
+  target-already-challenging: "&c{guild} already has a pending war challenge. Please wait for it to finish."
+  cannot-deny-accepted: "&cYou can't deny a challenge you've already accepted!"
   already-joined: "&cJuż dołączyłeś do tej wojny! Poczekaj, aż wystartuje!"
   removed-for-size: "&aNastępujący gracze zostali usunięci z wojny w celu utrzymania każdej ze stron: {players}"
   defend-cooldown: "&b{guild} &cjuż niedawno broniła się na arenie. Pozwól im odzyskać swoją siłę i wyzwij ją innym razem!"
@@ -380,3 +387,5 @@ migrate:
   complete: "&aMigracja danych ({amount} gildii) została zakończona i będzie nadal używać tego nowego backendu do czasu ponownego uruchomienia. Upewnij się, że zmienisz swój backend w konfiguracji na to, do czego przeniosłeś przed ponownym uruchomieniem!"
   warning: "&bWażne! &cZamierzasz zmigrować WSZYSTKIE dane wtyczek. Przed wykonaniem tego chcesz wykonać kopię zapasową WSZYSTKICH danych. Jeśli zgubisz swoje dane, NIE będzie można go odzyskać. Czy na pewno chcesz kontynuować? Wpisz /guilds potwierdź, aby kontynuować lub /guilds anuluj aby anulować!"
   cancelled: "&aPomyślnie anulowałeś migrację danych!"
+gui:
+  unknown-date: "Unknown"
