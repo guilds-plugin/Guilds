@@ -1,10 +1,14 @@
 package me.glaremasters.guilds.utils;
 
+import me.glaremasters.guilds.Guilds;
 import me.glaremasters.guilds.guild.Guild;
+import me.glaremasters.guilds.guild.GuildHandler;
 import me.glaremasters.guilds.guild.GuildMember;
+import net.milkbowl.vault.permission.Permission;
 import org.bukkit.OfflinePlayer;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.mockito.Mockito;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -12,6 +16,7 @@ import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 
@@ -24,9 +29,9 @@ import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
  * hierarchy checks with {@code &&}, which short-circuited the hierarchy check away for every real
  * member and evaluated it only in the case that threw.
  *
- * <p>{@code RoleUtils#promote} and {@code RoleUtils#demote} need a live {@code GuildHandler} and
- * Vault, so they are not covered here. What is covered is every check the commands run before they
- * call them.
+ * <p>{@code RoleUtils#promote} delegates to {@code tryPromote}, which is covered below with a
+ * mocked handler; {@code demote} still needs a live handler and Vault and is not covered here.
+ * What is covered is every check the commands run before they call them.
  */
 class RoleUtilsTest {
 
@@ -122,6 +127,38 @@ class RoleUtilsTest {
         // through /guild transfer, so promotion must never hand it out.
         assertTrue(RoleUtils.isOfficer(guild, asPlayer(members.get(1))));
         assertFalse(RoleUtils.checkPromote(guild, asPlayer(members.get(1)), asPlayer(members.get(0))));
+    }
+
+    private GuildHandler handlerReturning(int level, me.glaremasters.guilds.guild.GuildRole role) {
+        final Guilds plugin = Mockito.mock(Guilds.class);
+        Mockito.when(plugin.getPermissions()).thenReturn(Mockito.mock(Permission.class));
+        final GuildHandler handler = Mockito.mock(GuildHandler.class);
+        Mockito.when(handler.getGuildsPlugin()).thenReturn(plugin);
+        Mockito.when(handler.getGuildRole(level)).thenReturn(role);
+        return handler;
+    }
+
+    @Test
+    @DisplayName("tryPromote refuses to hand out the master role to an officer")
+    void tryPromoteCannotCreateSecondMaster() {
+        final GuildMember officer = TestFixtures.member(TestFixtures.OFFICER);
+        withMembers(officer);
+        final GuildHandler handler = handlerReturning(0, TestFixtures.MASTER);
+
+        assertFalse(RoleUtils.tryPromote(handler, guild, asPlayer(officer)));
+        assertSame(TestFixtures.OFFICER, officer.getRole(), "the officer must keep their role");
+        Mockito.verify(handler, Mockito.never()).removeRolePerm(Mockito.any(), Mockito.any());
+    }
+
+    @Test
+    @DisplayName("tryPromote still moves a veteran up to officer")
+    void tryPromoteBelowMasterStillWorks() {
+        final GuildMember veteran = TestFixtures.member(TestFixtures.VETERAN);
+        withMembers(veteran);
+        final GuildHandler handler = handlerReturning(1, TestFixtures.OFFICER);
+
+        assertTrue(RoleUtils.tryPromote(handler, guild, asPlayer(veteran)));
+        assertSame(TestFixtures.OFFICER, veteran.getRole());
     }
 
     @Test

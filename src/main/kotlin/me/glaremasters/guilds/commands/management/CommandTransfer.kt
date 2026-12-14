@@ -15,6 +15,7 @@ import co.aikar.commands.annotation.Values
 import me.glaremasters.guilds.Guilds
 import me.glaremasters.guilds.api.events.GuildTransferEvent
 import me.glaremasters.guilds.exceptions.ExpectationNotMet
+import me.glaremasters.guilds.exceptions.InvalidPermissionException
 import me.glaremasters.guilds.guild.Guild
 import me.glaremasters.guilds.guild.GuildHandler
 import me.glaremasters.guilds.messages.Messages
@@ -47,6 +48,14 @@ internal class CommandTransfer : BaseCommand() {
 
         if (guild.getMember(user.uniqueId) == null) {
             throw ExpectationNotMet(Messages.ERROR__PLAYER_NOT_IN_GUILD, "{player}", user.name.toString())
+        }
+
+        // Ownership only moves from the actual master. The TRANSFER_GUILD role permission is
+        // configurable in roles.yml, and granting it to another role must not let that role
+        // transfer ownership out from under the master (the transfer swaps roles with the
+        // caller, so a non-master caller corrupts who holds the master pointer and role).
+        if (!guild.isMaster(player)) {
+            throw InvalidPermissionException()
         }
 
         val event = GuildTransferEvent(player, guild, user)
