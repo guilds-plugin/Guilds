@@ -17,7 +17,6 @@ import org.bukkit.potion.PotionEffect;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -352,7 +351,12 @@ public class Guild {
      * @return list of players
      */
     public List<Player> getOnlineAsPlayers() {
-        return getOnlineMembers().stream().map(m -> Bukkit.getPlayer(m.getUuid())).filter(Objects::nonNull).collect(Collectors.toList());
+        List<Player> online = new ArrayList<>();
+        for (GuildMember member : members) {
+            Player player = Bukkit.getPlayer(member.getUuid());
+            if (player != null) online.add(player);
+        }
+        return online;
     }
 
     /**
@@ -360,7 +364,11 @@ public class Guild {
      * @return list of UUIDs
      */
     public List<UUID> getOnlineAsUUIDs() {
-        return getOnlineMembers().stream().map(GuildMember::getUuid).collect(Collectors.toList());
+        List<UUID> online = new ArrayList<>();
+        for (GuildMember member : members) {
+            if (member.isOnline()) online.add(member.getUuid());
+        }
+        return online;
     }
 
     /**
@@ -447,12 +455,12 @@ public class Guild {
      * @param replacements any args we need to handle
      */
     public void sendMessage(CommandManager manager, Messages key, String... replacements) {
-        getOnlineMembers().forEach(m -> {
-            final Player player = Bukkit.getPlayer(m.getUuid());
+        for (GuildMember member : members) {
+            final Player player = Bukkit.getPlayer(member.getUuid());
             if (player != null) {
                 manager.getCommandIssuer(player).sendInfo(key, replacements);
             }
-        });
+        }
     }
 
     /**
