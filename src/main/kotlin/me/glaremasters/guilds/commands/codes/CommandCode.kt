@@ -15,6 +15,8 @@ import co.aikar.commands.annotation.Syntax
 import co.aikar.commands.annotation.Values
 import me.glaremasters.guilds.Guilds
 import me.glaremasters.guilds.configuration.sections.CodeSettings
+import me.glaremasters.guilds.cooldowns.Cooldown
+import me.glaremasters.guilds.cooldowns.CooldownHandler
 import me.glaremasters.guilds.exceptions.ExpectationNotMet
 import me.glaremasters.guilds.guild.Guild
 import me.glaremasters.guilds.guild.GuildHandler
@@ -32,6 +34,9 @@ internal class CommandCode : BaseCommand() {
     lateinit var settingsManager: SettingsManager
     @Dependency
     lateinit var guildHandler: GuildHandler
+
+    @Dependency
+    lateinit var cooldownHandler: CooldownHandler
 
     @Subcommand("code create")
     @Description("{@@descriptions.code-create}")
@@ -102,6 +107,12 @@ internal class CommandCode : BaseCommand() {
     @CommandPermission(Constants.CODE_PERM + "redeem")
     @Syntax("%code")
     fun redeem(@Conditions("NoGuild") player: Player, code: String) {
+        val cooldown = Cooldown.Type.Join.name
+
+        if (cooldownHandler.hasCooldown(cooldown, player.uniqueId)) {
+            throw ExpectationNotMet(Messages.ACCEPT__COOLDOWN, "{amount}", cooldownHandler.getRemaining(cooldown, player.uniqueId).toString())
+        }
+
         val guild = guildHandler.getGuildByCode(code) ?: throw ExpectationNotMet(Messages.CODES__INVALID_CODE)
 
         if (guildHandler.checkIfFull(guild)) {
