@@ -124,6 +124,7 @@ request:
   success: "&a您已成功發出對 {guild} 的申請"
   incoming-request: "&a{player} 正在請求加入公會 使用 /guild invite {player} 來接受他們的請求！"
   cooldown: "您不能發送另一個請求 {time} 秒"
+  no-inviters-online: "&cNo one who can invite you to {guild} is online right now."
 error:
   already-in-guild: "&c你已經在公會中！"
   no-guild: "&c你沒有所屬公會！"
@@ -143,6 +144,7 @@ error:
   console-command: "&c抱歉，這個指令只能使用主控台來執行"
   transfer-same-person: "&c抱歉，您無法將該公會轉讓給該公會的會長！"
   player-no-exist: "&c抱歉，但是這位玩家之前似乎從未加入過伺服器"
+  action-stale: "&cThat confirmation is no longer valid. Please run the command again."
 bank:
   balance: "&a您的公會銀行目前有： {amount}元"
   deposit-success: "&a{player} 剛剛在公會銀行中存入了 {amount} 元。目前銀行總額是 {total}"
@@ -259,6 +261,8 @@ ally:
   not-allied: "&c您無法移除不在盟軍名單上的公會！"
   already-requested: "&c您目前已經有一個等待該公會的同盟請求！"
   max-allies: "&c你無法發送或接受盟友請求，因為你已經達到你的等級允許的最大盟友數目"
+  target-max-allies: "&c{guild} already has the max allies allowed for their tier. This alliance can't be formed!"
+  no-pending-request: "&c{guild} has no pending ally request for you to answer!"
 accept:
   not-invited: "&c這是一個公開的公會 / 您無需申請公會即可加入"
   guild-full: "&c此公會已達人數上限！"
@@ -298,6 +302,7 @@ codes:
   out: "&c這個邀請碼已經用光了！請嘗試另一個！"
   info: "&a邀請碼資訊:\n&aID: &6{code}\n&a已使用: &6{amount}\n&a創建者: &6{creator}\n&a使用者: &6{redeemers}"
   max: "&c你公會中的邀請碼已達上限"
+  invalid-uses: "&cAn invite code must have at least one use!"
 vaults:
   maxed: "&c你不能打開這個保險庫，因為你的公會等級已經達到了最大保險庫數量！"
   blacklisted: "&c你無法將該物品放入你的公會保險庫，因為它被列入黑名單！"
@@ -358,6 +363,8 @@ war:
   action-bar-ready: "&a距離公會戰開始還剩&b{amount} &a秒 請做好準備"
   winner: "&a公會戰已結束公會&b{guild} &a贏得了此次公會戰"
   already-accepted: "&c你不能接受一個你已經接受的公會戰！"
+  target-already-challenging: "&c{guild} already has a pending war challenge. Please wait for it to finish."
+  cannot-deny-accepted: "&cYou can't deny a challenge you've already accepted!"
   already-joined: "&c您已經加入公會戰! 請等待開始！"
   removed-for-size: "&a為保持雙方勢力，以下玩家已自動移除公會戰\n{players}"
   defend-cooldown: "&a公會 &b{guild} &c已在競技場中使用了防禦，讓他們恢復力量，再次向他們發起戰鬥吧！"
@@ -380,3 +387,5 @@ migrate:
   complete: "&a資料遷移（{amount}個公會）已完成並將繼續使用此新後端，直到重新啟動。請確保在重新啟動之前將您的後端更改為您遷移的內容！"
   warning: "&b非常重要! 您目前要遷移插件所有的數據，強烈建議您在進行遷移前進行備份，如果數據丟失則無法恢復，您確定要繼續執行嗎? 輸入/guilds confim 來繼續執行或者輸入/guilds cancel 來取消"
   cancelled: "&a您已成功取消數據遷移！"
+gui:
+  unknown-date: "Unknown"
