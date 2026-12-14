@@ -143,6 +143,22 @@ export interface GuildsFixtures {
 }
 
 /**
+ * Teardown failure left over from an earlier test, surfaced by the plugin's beforeEach.
+ *
+ * The runner only logs finalizer errors and never flips the result for them, so throwing from
+ * the cleanup finalizer below cannot fail the test that leaked state. Recording the failure
+ * here and throwing it from the next test's beforeEach (whose errors do flip the result) is
+ * what actually keeps a leaked guild from ever passing silently.
+ */
+let teardownFailure: string | null = null;
+
+export function consumeTeardownFailure(): string | null {
+    const failure = teardownFailure;
+    teardownFailure = null;
+    return failure;
+}
+
+/**
  * Builds the fixture for one test.
  *
  * Guilds created through `createGuild`/`track` are torn down by a finalizer the runner runs after
@@ -156,9 +172,11 @@ export function guildsFixtures(ctx: TestContext): GuildsFixtures {
     /** `admin remove` is player-only and confirmation-gated, so deletion goes through a bot. */
     const remove = async (player: PlayerWrapper, guild: string): Promise<void> => {
         await fixtures.grant(player, 'guilds.command.admin');
-        // `admin motd <guild>` reads and changes nothing, and is gated by the node just granted, so
-        // it is a safe place to wait for LuckPerms to reach the client.
-        await fixtures.awaitEffect(player, `/guild admin motd ${guild}`, MSG.motdNotSet);
+        // `admin bank balance <guild>` reads and changes nothing, is gated by the node just
+        // granted, and always answers the same way regardless of guild state (an MOTD probe
+        // would never match on a guild that actually has an MOTD set), so it is a safe place
+        // to wait for LuckPerms to reach the client.
+        await fixtures.awaitEffect(player, `/guild admin bank balance ${guild}`, MSG.adminBankBalance);
 
         await run(player, `/guild admin remove ${guild}`);
         await expect(player).toHaveReceivedMessage(
@@ -432,19 +450,22 @@ export function guildsFixtures(ctx: TestContext): GuildsFixtures {
         }
 
         /*
-         * A teardown failure fails the test.
+         * A teardown failure must fail the run.
          *
          * This used to be swallowed, and that turned out to matter more than it looks. A bot
          * disconnected by Paper mid-teardown made `remove` throw, the throw was caught, the guild
          * leaked, and the run still reported every test as passed: thirteen kicks in one run, all
          * invisible. A leaked guild then changes what later tests see, so the suite quietly loses
          * the isolation it is built on. If teardown cannot finish, the test did not really pass.
+         *
+         * Throwing from this finalizer does not achieve that: the runner logs finalizer errors
+         * and never flips the result for them. So the failure is recorded instead and re-thrown
+         * by the plugin's beforeEach for the next test, whose errors do flip the result.
          */
         if (problems.length > 0) {
-            throw new Error(
+            teardownFailure =
                 `${problems.length} guild(s) could not be removed in teardown, so this test's state ` +
-                    `leaked into later tests:\n  ${problems.join('\n  ')}`,
-            );
+                `leaked into later tests:\n  ${problems.join('\n  ')}`;
         }
     });
 

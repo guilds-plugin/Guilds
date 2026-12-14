@@ -16,6 +16,7 @@ import me.glaremasters.guilds.api.events.GuildUpgradeEvent
 import me.glaremasters.guilds.configuration.sections.PluginSettings
 import me.glaremasters.guilds.configuration.sections.TierSettings
 import me.glaremasters.guilds.exceptions.ExpectationNotMet
+import me.glaremasters.guilds.exceptions.InvalidPermissionException
 import me.glaremasters.guilds.guild.Guild
 import me.glaremasters.guilds.guild.GuildHandler
 import me.glaremasters.guilds.messages.Messages
@@ -42,7 +43,7 @@ internal class CommandUpgrade : BaseCommand() {
     @Description("{@@descriptions.upgrade}")
     @CommandPermission(Constants.BASE_PERM + "upgrade")
     @Syntax("")
-    fun upgrade(player: Player, @Conditions("perm:perm=UPGRADE_GUILD") guild: Guild) {
+    fun upgrade(player: Player, @Conditions("perm:perm=UPGRADE_GUILD|NotMigrating") guild: Guild) {
         // Resolving the target tier up front is what makes this safe: the old
         // getGuildTier(level + 1)!! threw whenever that exact level was absent from tiers.yml.
         val next = guildHandler.getNextGuildTier(guild) ?: throw ExpectationNotMet(Messages.UPGRADE__TIER_MAX)
@@ -59,9 +60,46 @@ internal class CommandUpgrade : BaseCommand() {
         currentCommandIssuer.sendInfo(Messages.UPGRADE__MONEY_WARNING, "{amount}", EconomyUtils.format(cost))
         actionHandler.addAction(player, object : ConfirmAction {
             override fun accept() {
-                if (!EconomyUtils.hasEnough(guild.balance, cost)) {
-                    throw ExpectationNotMet(Messages.UPGRADE__NOT_ENOUGH_MONEY, "{needed}", EconomyUtils.format(cost - guild.balance))
+                // Revalidated at confirmation, and again after the event before charging:
+                // identity, permission, the target tier and the member requirement are all
+                // re-derived from current state. A tier that changed under the frozen prompt
+                // (another upgrade landed first), or that a listener changed while handling
+                // the event, aborts instead of charging the old cost for a different tier.
+                // Funds and members stay retryable before the event (deposit or recruit, then
+                // confirm again); after the event every failure is terminal, because the
+                // event has already been fired for this confirmation.
+                fun validate(afterEvent: Boolean) {
+                    fun fail(message: Messages, recoverable: Boolean = false, vararg replacements: String): Nothing {
+                        if (afterEvent || !recoverable) {
+                            actionHandler.removeAction(player)
+                        }
+                        throw ExpectationNotMet(message, *replacements)
+                    }
+
+                    if (guildHandler.isMigrating) {
+                        fail(Messages.ERROR__MIGRATING)
+                    }
+                    if (guildHandler.getGuild(guild.id) !== guild) {
+                        fail(Messages.ERROR__GUILD_NO_EXIST)
+                    }
+                    if (!guild.memberHasPermission(player, "UPGRADE_GUILD")) {
+                        actionHandler.removeAction(player)
+                        throw InvalidPermissionException()
+                    }
+                    val currentNext = guildHandler.getNextGuildTier(guild)
+                        ?: fail(Messages.UPGRADE__TIER_MAX)
+                    if (currentNext.level != next.level || currentNext.cost != cost) {
+                        fail(Messages.ERROR__ACTION_STALE)
+                    }
+                    if (guildHandler.memberCheck(guild)) {
+                        fail(Messages.UPGRADE__NOT_ENOUGH_MEMBERS, true, "{amount}", guild.tier.membersToRankup.toString())
+                    }
+                    if (!EconomyUtils.hasEnough(guild.balance, cost)) {
+                        fail(Messages.UPGRADE__NOT_ENOUGH_MONEY, true, "{needed}", EconomyUtils.format(cost - guild.balance))
+                    }
                 }
+
+                validate(false)
 
                 val event = GuildUpgradeEvent(player, guild, next)
                 Bukkit.getPluginManager().callEvent(event)
@@ -70,6 +108,8 @@ internal class CommandUpgrade : BaseCommand() {
                     actionHandler.removeAction(player)
                     return
                 }
+
+                validate(true)
 
                 guild.balance = guild.balance - cost
 

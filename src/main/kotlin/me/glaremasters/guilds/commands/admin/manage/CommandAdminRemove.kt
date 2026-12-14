@@ -16,6 +16,8 @@ import me.glaremasters.guilds.actions.ActionHandler
 import me.glaremasters.guilds.actions.ConfirmAction
 import me.glaremasters.guilds.api.events.GuildRemoveEvent
 import me.glaremasters.guilds.configuration.sections.PluginSettings
+import me.glaremasters.guilds.exceptions.ExpectationNotMet
+import me.glaremasters.guilds.exceptions.InvalidPermissionException
 import me.glaremasters.guilds.guild.Guild
 import me.glaremasters.guilds.guild.GuildHandler
 import me.glaremasters.guilds.messages.Messages
@@ -45,6 +47,19 @@ internal class CommandAdminRemove : BaseCommand() {
         currentCommandIssuer.sendInfo(Messages.ADMIN__DELETE_WARNING, "{guild}", name)
         actionHandler.addAction(player, object : ConfirmAction {
             override fun accept() {
+                if (guildHandler.isMigrating) {
+                    actionHandler.removeAction(player)
+                    throw ExpectationNotMet(Messages.ERROR__MIGRATING)
+                }
+                if (!player.hasPermission(Constants.ADMIN_PERM)) {
+                    actionHandler.removeAction(player)
+                    throw InvalidPermissionException()
+                }
+                if (guildHandler.getGuild(guild.id) !== guild) {
+                    actionHandler.removeAction(player)
+                    throw ExpectationNotMet(Messages.ERROR__GUILD_NO_EXIST)
+                }
+
                 val event = GuildRemoveEvent(player, guild, GuildRemoveEvent.Cause.ADMIN_DELETED)
                 Bukkit.getPluginManager().callEvent(event)
 

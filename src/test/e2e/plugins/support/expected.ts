@@ -137,6 +137,7 @@ export const MSG = {
 
     // bank
     bankBalance: 'Your guild\'s bank has a balance of',
+    adminBankBalance: 'has a bank balance of',
     depositSuccess: (player: string, amount: string) =>
         `${player} has just deposited ${amount} into the Guild Bank.`,
     withdrawSuccess: (player: string, amount: string) =>
