@@ -316,6 +316,20 @@ object ClaimUtils {
     }
 
     /**
+     * Adds an [OfflinePlayer] to the members of the specified [claim].
+     *
+     * Membership is stored by UUID, so this works for targets who are offline, which the
+     * [Player] overload cannot express.
+     *
+     * @param claim The [IWrappedRegion] representing the claim.
+     * @param player The [OfflinePlayer] to be added as a member
+     */
+    @JvmStatic
+    fun addMember(claim: IWrappedRegion, player: OfflinePlayer) {
+        getMembers(claim).addPlayer(player.uniqueId)
+    }
+
+    /**
      * Removes a [player] from the members of the specified claim.
      *
      * @param claim The [IWrappedRegion] representing the claim

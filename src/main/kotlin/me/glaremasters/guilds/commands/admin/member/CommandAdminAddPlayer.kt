@@ -1,5 +1,6 @@
 package me.glaremasters.guilds.commands.admin.member
 
+import ch.jalu.configme.SettingsManager
 import co.aikar.commands.BaseCommand
 import co.aikar.commands.CommandIssuer
 import co.aikar.commands.annotation.CommandAlias
@@ -15,14 +16,17 @@ import me.glaremasters.guilds.exceptions.ExpectationNotMet
 import me.glaremasters.guilds.guild.Guild
 import me.glaremasters.guilds.guild.GuildHandler
 import me.glaremasters.guilds.messages.Messages
+import me.glaremasters.guilds.utils.ClaimUtils
 import me.glaremasters.guilds.utils.Constants
 import net.milkbowl.vault.permission.Permission
 import org.bukkit.Bukkit
+import org.codemc.worldguardwrapper.WorldGuardWrapper
 
 @CommandAlias("%guilds")
 internal class CommandAdminAddPlayer : BaseCommand() {
     @Dependency lateinit var guilds: Guilds
     @Dependency lateinit var guildHandler: GuildHandler
+    @Dependency lateinit var settingsManager: SettingsManager
     @Dependency lateinit var permission: Permission
 
     @Subcommand("admin addplayer")
@@ -48,6 +52,11 @@ internal class CommandAdminAddPlayer : BaseCommand() {
 
         guildHandler.addGuildPerms(permission, user)
         guildHandler.addRolePerm(permission, user)
+
+        if (ClaimUtils.isEnabled(settingsManager)) {
+            val wrapper = WorldGuardWrapper.getInstance()
+            ClaimUtils.getGuildClaim(wrapper, guild).ifPresent { region -> ClaimUtils.addMember(region, user) }
+        }
 
         if (user.isOnline) {
             currentCommandManager.getCommandIssuer(user).sendInfo(Messages.ADMIN__PLAYER_ADDED, "{guild}", name)
