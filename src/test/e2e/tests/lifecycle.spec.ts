@@ -81,25 +81,15 @@ test('rejects an explicit prefix that breaks the prefix requirements', async ({ 
     await commandWithout(player, guilds, `/guild create ${name} ${badPrefix}`, MSG.prefixTooLong, MSG.created(name));
 });
 
-/*
- * Guilds bug, kept as a reproducer rather than a fix — see docs/e2e-testing.md.
- *
- * `GuildHandler.blacklistCheck` compares the arguments the wrong way round. With the shipped
- * `guild.blacklist.case-sensitive: true` it asks whether a blacklisted *word* contains the
- * proposed *name*, so a name that is a substring of "crap" is refused while a name that merely
- * contains "crap" sails through — the opposite of what the config comment asks for. Both halves
- * are pinned below so the behaviour cannot change unnoticed; these are the expectations to correct
- * when the comparison is fixed.
- */
-test('rejects a guild name that is a substring of a blacklisted word', async ({ player, guilds }) => {
+test('rejects a guild name that contains a blacklisted word', async ({ player, guilds }) => {
     await guilds.fund(player, STARTING_BALANCE);
 
-    // "crap" is one of the shipped blacklisted words, and it contains "cr".
-    await commandWithout(player, guilds, '/guild create cr', MSG.blacklist, MSG.created('cr'));
+    // "crap" is one of the shipped blacklisted words, and "crapguild" contains it.
+    await commandWithout(player, guilds, '/guild create crapguild', MSG.blacklist, MSG.created('crapguild'));
 });
 
-test('accepts a guild name that contains a blacklisted word', async ({ player, guilds }) => {
-    const name = 'crapguild';
+test('accepts a guild name that is a substring of a blacklisted word', async ({ player, guilds }) => {
+    const name = 'cr';
 
     await guilds.fund(player, STARTING_BALANCE);
     await guilds.run(player, `/guild create ${name} Crappy`);
