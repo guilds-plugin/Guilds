@@ -204,7 +204,34 @@ object ClaimUtils {
     }
 
     /**
-     * Returns the guild claim for the given [guild] and [player].
+     * Returns the guild claim for the given [guild], searching every loaded world.
+     *
+     * The claim lives in the world where it was created, which is not necessarily the world the
+     * joining, leaving or kicked player happens to be in. WorldGuard region lookup is per world,
+     * so membership changes have to scan the worlds here, the way [checkAlreadyExist] and
+     * [removeClaim] already do.
+     *
+     * @param wrapper The [WorldGuardWrapper] instance to use.
+     * @param guild The [Guild] object representing the guild.
+     * @return An Optional [IWrappedRegion] representing the guild claim, if it exists.
+     */
+    @JvmStatic
+    fun getGuildClaim(wrapper: WorldGuardWrapper, guild: Guild): Optional<IWrappedRegion> {
+        for (world in Bukkit.getWorlds()) {
+            val region = wrapper.getRegion(world, getClaimName(guild))
+            if (region.isPresent) {
+                return region
+            }
+        }
+        return Optional.empty()
+    }
+
+    /**
+     * Returns the guild claim for the given [guild] and [player], in the player's own world.
+     *
+     * This keeps its original world-specific behaviour for callers that operate in the
+     * player's world, such as claim creation and the claim sign listener. Membership changes
+     * use [getGuildClaim] instead, which searches every loaded world.
      *
      * @param wrapper The [WorldGuardWrapper] instance to use.
      * @param player The [Player] object representing the player.
@@ -316,7 +343,7 @@ object ClaimUtils {
     ) {
         if (isEnabled(settingsManager)) {
             val wrapper = WorldGuardWrapper.getInstance()
-            getGuildClaim(wrapper, playerExecuting, guild).ifPresent { r -> removeMember(r, playerKicked) }
+            getGuildClaim(wrapper, guild).ifPresent { r -> removeMember(r, playerKicked) }
         }
     }
 
