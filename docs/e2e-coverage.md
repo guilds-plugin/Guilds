@@ -148,8 +148,8 @@ are read from the staged `config.yml`/`buffs.yml` via `plugins/support/expected.
 
 | GUI | Tests |
 | --- | --- |
-| Guild information | the info GUI renders the guild it was opened for / the info GUI follows the guild it was showing / the info GUI navigates to the members GUI and back / the info GUI is reachable and shows a home once one is set |
-| Guild list | the guild list shows every guild with its master and tier / clicking a guild in the list opens its members |
+| Guild information | the info GUI renders the guild it was opened for / the info GUI follows the guild it was showing / the info GUI navigates to the members GUI and back / the info GUI is reachable and shows a home once one is set / a stale info GUI members button opens nothing after the guild is deleted |
+| Guild list | the guild list shows every guild with its master and tier / clicking a guild in the list opens its members / a stale guild list row opens nothing after the guild is deleted / a stale guild list row opens nothing after the guild is recreated under the same name |
 | Member list | the members GUI renders the roster and its navigation |
 | Guild vault | the vault picker lists the vaults the tier unlocks / a locked vault is marked as locked and cannot be opened / a vault holds items and gives them back |
 | Vault blacklist | a blacklisted item is refused by the vault |

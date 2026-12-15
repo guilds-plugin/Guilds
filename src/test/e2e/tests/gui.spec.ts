@@ -622,6 +622,81 @@ test('a stale info GUI cannot teleport anyone home after the guild is deleted', 
     expect(member.messageBuffer.slice(clicking).map(stripColors).join('\n')).not.toContain(MSG.homeTeleported);
 });
 
+test('a stale guild list row opens nothing after the guild is deleted', async ({ player, createPlayer, guilds }) => {
+    const mine = await guilds.createGuild(player);
+    const viewer = await createPlayer({ username: guilds.playerName() });
+
+    const handle = await openGui(viewer, '/guild list', GUI.list);
+    expect(names(viewer)).toContain(`${player.username}'s Guild`);
+
+    await guilds.run(player, '/guild delete');
+    await expect(player).toHaveReceivedMessage(MSG.deleteWarning);
+    await guilds.confirm(player);
+    await expect(player).toHaveReceivedMessage(MSG.deleteSuccess(mine));
+
+    await handle.locator(item => item.lore.some(line => stripColors(line).includes(`Name: ${mine}`))).click({ timeout: 10_000 });
+    await sleep(1_500);
+
+    expect(currentWindowTitle(viewer)).toContain(GUI.list);
+    expect(currentWindowTitle(viewer)).not.toContain(GUI.members);
+});
+
+test('a stale guild list row opens nothing after the guild is recreated under the same name', async ({ player, createPlayer, guilds }) => {
+    const mine = await guilds.createGuild(player);
+    const viewer = await createPlayer({ username: guilds.playerName() });
+
+    const handle = await openGui(viewer, '/guild list', GUI.list);
+
+    await guilds.run(player, '/guild delete');
+    await expect(player).toHaveReceivedMessage(MSG.deleteWarning);
+    await guilds.confirm(player);
+    await expect(player).toHaveReceivedMessage(MSG.deleteSuccess(mine));
+    await guilds.createGuild(player, { name: mine });
+
+    // The stale row captured the deleted guild object. Clicking it must not open that
+    // predecessor's members under the recreated guild's name.
+    await handle.locator(item => item.lore.some(line => stripColors(line).includes(`Name: ${mine}`))).click({ timeout: 10_000 });
+    await sleep(1_500);
+    expect(currentWindowTitle(viewer)).toContain(GUI.list);
+    expect(currentWindowTitle(viewer)).not.toContain(GUI.members);
+
+    // A fresh list still opens the recreated guild's members.
+    const fresh = await openGui(viewer, '/guild list', GUI.list);
+    await fresh.locator(item => item.lore.some(line => stripColors(line).includes(`Name: ${mine}`))).click({ timeout: 10_000 });
+    await expect.poll(() => hasLoreFragment(viewer, 'Role: GuildMaster'), {
+        timeout: 10_000,
+        message: 'a fresh list row should open the recreated guild\'s members',
+    }).toBe(true);
+
+    // Delete the recreated guild here rather than leaving it to teardown: this test created
+    // the same name twice, and teardown tracks guilds by name, so it would try to remove the
+    // recreated guild a second time and wait out its balance probe on a guild that is gone.
+    await guilds.run(player, '/guild delete');
+    await expect(player).toHaveReceivedMessage(MSG.deleteWarning);
+    await guilds.confirm(player);
+    await expect(player).toHaveReceivedMessage(MSG.deleteSuccess(mine));
+});
+
+test('a stale info GUI members button opens nothing after the guild is deleted', async ({ player, createPlayer, guilds }) => {
+    const guild = await guilds.createGuild(player);
+    const member = await createPlayer({ username: guilds.playerName() });
+    await guilds.addMember(player, member, guild);
+
+    const handle = await openGui(member, '/guild info', GUI.info);
+    expect(names(member)).toContain(ITEM.infoMembers);
+
+    await guilds.run(player, '/guild delete');
+    await expect(player).toHaveReceivedMessage(MSG.deleteWarning);
+    await guilds.confirm(player);
+    await expect(player).toHaveReceivedMessage(MSG.deleteSuccess(guild));
+
+    await handle.locator(item => stripColors(item.displayName).includes(ITEM.infoMembers)).click({ timeout: 10_000 });
+    await sleep(1_500);
+
+    expect(currentWindowTitle(member)).toContain(GUI.info);
+    expect(currentWindowTitle(member)).not.toContain(GUI.members);
+});
+
 test('a vault picker left open by a kicked member opens nothing', async ({ player, createPlayer, guilds }) => {
     const guild = await guilds.createGuild(player);
     const member = await createPlayer({ username: guilds.playerName() });
