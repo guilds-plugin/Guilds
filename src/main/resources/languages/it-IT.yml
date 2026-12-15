@@ -145,6 +145,7 @@ error:
   transfer-same-person: "&cSpiacenti, non puoi trasferire una gilda alla stessa persona che è già a capo di quella gilda!"
   player-no-exist: "&cSpiacenti, non sembra che il giocatore sia mai stato sul server prima!"
   action-stale: "&cThat confirmation is no longer valid. Please run the command again."
+  invalid-price: "&cThis action has an invalid price configured. It cannot be completed until an administrator fixes it."
 bank:
   balance: "&aLa tua gilda ha un conto di {amount}."
   deposit-success: "&a{player} ha appena depositato {amount} nella Banca Gilda. Il tuo nuovo totale è {totale}."
@@ -303,6 +304,7 @@ codes:
   info: "&aInformazioni Codice Invito:\n&aID: &6{code}\n&aUsi: &6{amount}\n&aCreatore: &6{creator}\n&aRedentori: &6{redeemers}"
   max: "&cHai già troppi codici invito attivi nella tua gilda!"
   invalid-uses: "&cAn invite code must have at least one use!"
+  generation-failed: "&cGuilds could not generate a unique invite code. Please try again, or ask an administrator to increase the invite code length in the config."
 vaults:
   maxed: "&cNon puoi aprire questo caveau perchè hai già la massima quantità di caveau per il tuo Livello Gilda!"
   blacklisted: "&cNon puoi mettere questo elemento nel tuo Caveau Gilda perchè è nella lista nera!"
