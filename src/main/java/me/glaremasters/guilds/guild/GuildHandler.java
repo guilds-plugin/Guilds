@@ -1165,7 +1165,7 @@ public class GuildHandler {
 
         if (ClaimUtils.isEnabled(settingsManager)) {
             WorldGuardWrapper wrapper = WorldGuardWrapper.getInstance();
-            ClaimUtils.getGuildClaim(wrapper, player, guild).ifPresent(region -> ClaimUtils.addMember(region, player));
+            ClaimUtils.getGuildClaim(wrapper, guild).ifPresent(region -> ClaimUtils.addMember(region, player));
         }
 
         manager.getCommandIssuer(player).sendInfo(Messages.CODES__JOINED, "{guild}", guild.getName());

@@ -111,7 +111,7 @@ internal class CommandLeave : BaseCommand() {
 
                     if (ClaimUtils.isEnabled(settingsManager)) {
                         val wrapper = WorldGuardWrapper.getInstance()
-                        ClaimUtils.getGuildClaim(wrapper, player, guild).ifPresent { region -> ClaimUtils.removeMember(region, player) }
+                        ClaimUtils.getGuildClaim(wrapper, guild).ifPresent { region -> ClaimUtils.removeMember(region, player) }
                     }
 
                     guild.removeMember(player)
