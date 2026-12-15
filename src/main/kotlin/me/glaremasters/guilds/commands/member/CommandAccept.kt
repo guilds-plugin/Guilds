@@ -66,6 +66,26 @@ internal class CommandAccept : BaseCommand() {
             return
         }
 
+        // A listener may have changed state while handling the event. Re-derive the conditions
+        // the checks above relied on before anything is mutated, so a guild deleted or filled
+        // during the event, a player placed in another guild, or an invite revoked for a
+        // private guild cannot produce a ghost or over-capacity membership.
+        if (guildHandler.getGuild(guild.id) !== guild) {
+            throw ExpectationNotMet(Messages.ERROR__GUILD_NO_EXIST)
+        }
+
+        if (guildHandler.getGuild(player) != null) {
+            throw ExpectationNotMet(Messages.ERROR__ALREADY_IN_GUILD)
+        }
+
+        if (guildHandler.checkIfFull(guild)) {
+            throw ExpectationNotMet(Messages.ACCEPT__GUILD_FULL)
+        }
+
+        if (!guild.checkIfInvited(player) && guild.isPrivate) {
+            throw ExpectationNotMet(Messages.ACCEPT__NOT_INVITED)
+        }
+
         guild.sendMessage(currentCommandManager, Messages.ACCEPT__PLAYER_JOINED, "{player}", player.name)
         guild.addMember(player, guildHandler)
         guildHandler.addToMemberCache(player.uniqueId, guild.id)

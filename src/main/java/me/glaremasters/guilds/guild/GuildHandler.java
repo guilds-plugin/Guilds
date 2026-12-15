@@ -1156,6 +1156,20 @@ public class GuildHandler {
         Bukkit.getPluginManager().callEvent(event);
         if (event.isCancelled()) return;
 
+        // A listener may have changed state while handling the event. Re-derive the conditions
+        // redemption relied on before a use is consumed, so a revoked or exhausted code, a
+        // deleted or filled guild, or a player placed in another guild cannot join anyway.
+        if (getGuild(guild.getId()) != guild)
+            ACFUtil.sneaky(new ExpectationNotMet(Messages.ERROR__GUILD_NO_EXIST));
+        if (getGuild(player) != null)
+            ACFUtil.sneaky(new ExpectationNotMet(Messages.ERROR__ALREADY_IN_GUILD));
+        if (checkIfFull(guild))
+            ACFUtil.sneaky(new ExpectationNotMet(Messages.ACCEPT__GUILD_FULL));
+        if (guild.getCode(code.getId()) != code)
+            ACFUtil.sneaky(new ExpectationNotMet(Messages.CODES__INVALID_CODE));
+        if (code.getUses() <= 0)
+            ACFUtil.sneaky(new ExpectationNotMet(Messages.CODES__OUT));
+
         code.addRedeemer(player);
 
         guild.addMember(player, this);
