@@ -114,7 +114,7 @@ class InfoGUI(private val guilds: Guilds, private val settingsManager: SettingsM
                 return@setAction
             }
             val uuid = player.uniqueId
-            if (settingsManager.getProperty(CooldownSettings.WU_HOME_ENABLED)) {
+            if (settingsManager.getProperty(CooldownSettings.WU_HOME_ENABLED) && !player.hasPermission("guilds.warmup.bypass")) {
                 val initial = player.location
                 val delay = settingsManager.getProperty(CooldownSettings.WU_HOME)
                 manager.getCommandIssuer(player).sendInfo(Messages.HOME__WARMUP, "{amount}", delay.toString())

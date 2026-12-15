@@ -97,7 +97,7 @@ meaningful.
 | No home set | a home can be set, teleported to and deleted (the tail asserts `/guild home` is then refused) |
 | Permission restrictions | a member without the change-home role cannot set or delete a home |
 | Teleporting without the role | a member without the change-home role cannot set or delete a home (going *is* allowed) |
-| Teleport from the GUI | the info GUI shows the home and teleports to it |
+| Teleport from the GUI | the info GUI shows the home and teleports to it / the GUI home button still warms up for a player without the bypass |
 | No guild | a player in no guild cannot use the home commands |
 | Cooldowns | a second home cannot be set until the cooldown expires / a second teleport home cannot happen until the cooldown expires / the home cooldown is per player, not per guild |
 

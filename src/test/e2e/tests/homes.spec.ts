@@ -186,13 +186,17 @@ test('the info GUI shows the home and teleports to it', async ({ player, guilds 
 
     // guis.guild-info.home-teleport is enabled in the staged config, so clicking the home button
     // goes through the same code path as /guild home.
+    const clicking = player.getMessageBufferIndex();
     const handle = await openGui(player, '/guild info', GUI.info);
     // No second settle here: if it ever re-teleports the bot, the teleport closes the
     // inventory the locator is about to click in.
     await handle.locator(item => stripColors(item.displayName).includes('Guild Home')).click({ timeout: 10_000 });
 
-    // The InfoGUI home button has no warmup bypass, so this waits out the staged 5s warmup.
+    // The default group carries guilds.warmup.bypass, and the GUI home button honours it just
+    // like /guild home, so there is no warmup wait and no warmup message.
+    await expectReceived(player, MSG.homeTeleported, clicking);
     await expect(player).toBeNear(home.x, home.y, home.z, { tolerance: 1.5, timeout: 15_000 });
+    await expectNeverSeen(player, MSG.homeWarmup, clicking);
 });
 
 test('a player in no guild cannot use the home commands', async ({ createPlayer, guilds }) => {
@@ -365,6 +369,21 @@ test('deleting the home during warmup reports that no home is set', async ({ pla
 
         await expectReceived(member, MSG.homeNoHomeSet, going, 15_000);
         expect(distanceFrom(member, home.x, home.y, home.z)).toBeGreaterThan(10);
+    } finally {
+        await guilds.grant(member, 'guilds.warmup.bypass');
+    }
+});
+
+test('the GUI home button still warms up for a player without the bypass', async ({ player, createPlayer, guilds }) => {
+    const { member, home } = await warmupActor(player, createPlayer, guilds);
+    try {
+        const going = member.getMessageBufferIndex();
+        await settleStrictly(member);
+        const handle = await openGui(member, '/guild info', GUI.info);
+        await handle.locator(item => stripColors(item.displayName).includes('Guild Home')).click({ timeout: 10_000 });
+        await expectReceived(member, MSG.homeWarmup, going);
+        await expectReceived(member, MSG.homeTeleported, going, 15_000);
+        await expect(member).toBeNear(home.x, home.y, home.z, { tolerance: 1.5, timeout: 15_000 });
     } finally {
         await guilds.grant(member, 'guilds.warmup.bypass');
     }
