@@ -39,6 +39,7 @@ import me.glaremasters.guilds.placeholders.PlaceholderAPI;
 import me.glaremasters.guilds.updater.UpdateChecker;
 import me.glaremasters.guilds.utils.LanguageUpdater;
 import me.glaremasters.guilds.utils.LoggingUtils;
+import me.glaremasters.guilds.utils.ProviderStartup;
 import net.kyori.adventure.platform.bukkit.BukkitAudiences;
 import net.milkbowl.vault.economy.Economy;
 import net.milkbowl.vault.permission.Permission;
@@ -240,18 +241,50 @@ public final class Guilds extends JavaPlugin {
         setupEconomy();
         setupPermissions();
 
-        if (economy == null) {
-            LoggingUtils.warn("It looks like you don't have an Economy plugin on your server! Stopping plugin..");
-            Bukkit.getPluginManager().disablePlugin(this);
+        switch (ProviderStartup.decide(economy != null, permissions != null, false)) {
+            case FINISH:
+                finishEnable();
+                break;
+            case RETRY_AFTER_LOAD:
+                LoggingUtils.info("A Vault economy or permissions provider is not registered yet. Guilds will check again once the server has finished loading.");
+                Bukkit.getScheduler().runTask(this, this::retryProviders);
+                break;
+            case STOP_NO_ECONOMY:
+            case STOP_NO_PERMISSIONS:
+                throw new IllegalStateException("decide() cannot stop startup before the server has finished loading");
+        }
+    }
+
+    /**
+     * Looks the Vault providers up again on the first server tick, after every plugin has had
+     * a chance to register them.
+     */
+    private void retryProviders() {
+        if (!isEnabled()) {
             return;
         }
 
-        if (permissions == null) {
-            LoggingUtils.warn("It looks like you don't have a Permissions plugin hooked into Vault on your server! Stopping plugin..");
-            Bukkit.getPluginManager().disablePlugin(this);
-            return;
-        }
+        setupEconomy();
+        setupPermissions();
 
+        switch (ProviderStartup.decide(economy != null, permissions != null, true)) {
+            case FINISH:
+                finishEnable();
+                break;
+            case STOP_NO_ECONOMY:
+                LoggingUtils.warn("It looks like you don't have an Economy plugin on your server! Stopping plugin..");
+                Bukkit.getPluginManager().disablePlugin(this);
+                break;
+            case STOP_NO_PERMISSIONS:
+                LoggingUtils.warn("It looks like you don't have a Permissions plugin hooked into Vault on your server! Stopping plugin..");
+                Bukkit.getPluginManager().disablePlugin(this);
+                break;
+            case RETRY_AFTER_LOAD:
+                throw new IllegalStateException("decide() only defers startup before the server has finished loading");
+        }
+    }
+
+    private void finishEnable() {
         settingsHandler = new SettingsHandler(this);
 
         LoggingUtils.info("Economy Found: " + economy.getName());
