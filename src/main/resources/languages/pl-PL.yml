@@ -145,6 +145,7 @@ error:
   transfer-same-person: "&cPrzepraszamy, nie możesz przekazać gildii osobie która jest już leaderem tej gildii!"
   player-no-exist: "&cPrzepraszamy, wygląda na to że tego gracza nie było jeszcze na serwerze!"
   action-stale: "&cThat confirmation is no longer valid. Please run the command again."
+  invalid-price: "&cThis action has an invalid price configured. It cannot be completed until an administrator fixes it."
 bank:
   balance: "&aPieniądze gildii: {amount}."
   deposit-success: "&a{player} własnie wpłacił {amount} z Banku Gildii. Wasz nowy balans to {total}."
@@ -303,6 +304,7 @@ codes:
   info: "&aInformacje o kodzie zaproszenia:\n&aID: &6{code}\n&aUżywa: &6{amount}\n&aTwórca: &6{creator}\n&aOdkupiciele: &6{redeemers}"
   max: "&cMasz już za dużo aktywnych kodów zaproszeń w swojej gildii!"
   invalid-uses: "&cAn invite code must have at least one use!"
+  generation-failed: "&cGuilds could not generate a unique invite code. Please try again, or ask an administrator to increase the invite code length in the config."
 vaults:
   maxed: "&cNie możesz otworzyć tego skarbca, ponieważ masz już maksymalną liczbę skarbców dla swojego Poziomu Gildii!"
   blacklisted: "&cNie możesz umieścić tego przedmiotu w skarbcu gildii, ponieważ jest on na czarnej liście!"
