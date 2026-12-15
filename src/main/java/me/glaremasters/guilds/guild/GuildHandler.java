@@ -16,6 +16,7 @@ import me.glaremasters.guilds.messages.Messages;
 import me.glaremasters.guilds.utils.ClaimUtils;
 import me.glaremasters.guilds.utils.ItemBuilder;
 import me.glaremasters.guilds.utils.LoggingUtils;
+import me.glaremasters.guilds.utils.PlayerUtils;
 import me.glaremasters.guilds.utils.Serialization;
 import me.glaremasters.guilds.utils.StringUtils;
 import net.milkbowl.vault.permission.Permission;
@@ -1183,7 +1184,7 @@ public class GuildHandler {
         }
 
         manager.getCommandIssuer(player).sendInfo(Messages.CODES__JOINED, "{guild}", guild.getName());
-        guild.sendMessage(manager, Messages.CODES__GUILD_MESSAGE, "{player}", player.getName(), "{creator}", Bukkit.getOfflinePlayer(code.getCreator()).getName());
+        guild.sendMessage(manager, Messages.CODES__GUILD_MESSAGE, "{player}", player.getName(), "{creator}", PlayerUtils.getPlayerName(code.getCreator()));
     }
 
     /**
@@ -1197,7 +1198,7 @@ public class GuildHandler {
         codes.forEach(c -> commandManager.getCommandIssuer(player).sendInfo(Messages.CODES__LIST_ITEM,
                 "{code}", c.getId(),
                 "{amount}", String.valueOf(c.getUses()),
-                "{creator}", Bukkit.getOfflinePlayer(c.getCreator()).getName()));
+                "{creator}", PlayerUtils.getPlayerName(c.getCreator())));
     }
 
     /**
