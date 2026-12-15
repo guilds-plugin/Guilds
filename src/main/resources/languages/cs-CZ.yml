@@ -145,6 +145,7 @@ error:
   transfer-same-person: "&cOmlouváme se, ale nemůžete převést cech na stejnou osobu, která je již vůdcem tohoto cechu!"
   player-no-exist: "&cOmlouváme se, ale nevypadá to, že by ten to hráč na serveru byl už předtím!"
   action-stale: "&cThat confirmation is no longer valid. Please run the command again."
+  invalid-price: "&cThis action has an invalid price configured. It cannot be completed until an administrator fixes it."
 bank:
   balance: "&aVaše cechovní banka je naplněná {amount}."
   deposit-success: "&a{player} právě uložil {amount} do cechovní banky. Vaše cechovní peníze jsou {total}."
@@ -303,6 +304,7 @@ codes:
   info: "&aInformace o pozvánkovém kódu:\\n&aID: &6{code}\\n&aPoužití: &6{amount}\\n&aTvůrce: &6{creator}\\n&aČlenové: &6{redeemers}"
   max: "&cVe svém cechu již máte příliš mnoho aktivních pozvánek!"
   invalid-uses: "&cAn invite code must have at least one use!"
+  generation-failed: "&cGuilds could not generate a unique invite code. Please try again, or ask an administrator to increase the invite code length in the config."
 vaults:
   maxed: "&cTento trezor nelze otevřít, protože již máte k dispozici maximální množství trezorů pro vaší cechovní úroveň!"
   blacklisted: "&cNemůžete dát tuto položku do vašeho cechovního trezoru, protože je na černé listině!"
