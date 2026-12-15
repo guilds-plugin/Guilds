@@ -116,6 +116,12 @@ class ListGUI(private val guilds: Guilds, private val settingsManager: SettingsM
 
         guiItem.setAction { event ->
             event.isCancelled = true
+            // Rechecked at click time by identity: this list snapshots the guild objects when
+            // it is built, and a guild deleted (and possibly recreated under the same name)
+            // while it sat open must not open the captured predecessor's member menu.
+            if (guildHandler.getGuild(guild.id) !== guild) {
+                return@setAction
+            }
             guilds.guiHandler.members.get(guild, player).open(event.whoClicked)
         }
 

@@ -84,6 +84,10 @@ class InfoGUI(private val guilds: Guilds, private val settingsManager: SettingsM
         val item = GuiItem(GuiUtils.createItem(settingsManager.getProperty(GuildInfoSettings.MEMBERS_MATERIAL), settingsManager.getProperty(GuildInfoSettings.MEMBERS_NAME), settingsManager.getProperty(GuildInfoSettings.MEMBERS_LORE).map { l -> l.replace("{current}", guild.members.size.toString()).replace("{max}", tier.maxMembers.toString()).replace("{online}", guild.onlineMembers.size.toString()) }))
         item.setAction { event ->
             event.isCancelled = true
+            // Same stale-GUI identity recheck as the home and vault buttons above.
+            if (guildHandler.getGuild(guild.id) !== guild) {
+                return@setAction
+            }
             guilds.guiHandler.members.get(guild, player).open(event.whoClicked)
         }
         gui.setItem(2, 5, item)
