@@ -51,11 +51,27 @@ internal class CommandCode : BaseCommand() {
             throw ExpectationNotMet(Messages.CODES__MAX)
         }
 
-        val code = StringUtils.generateString(settingsManager.getProperty(CodeSettings.CODE_LENGTH))
+        // Codes resolve server-wide to the first match, so a generated code that collides with
+        // any existing code (this guild's or another's, exhausted ones included) would alias
+        // two guilds. Regenerate until unique, bounded so a tiny configured length fails
+        // visibly instead of looping or storing a duplicate.
+        val length = settingsManager.getProperty(CodeSettings.CODE_LENGTH)
+        var code: String? = null
 
-        guild.addCode(code, uses, player)
+        repeat(100) {
+            if (code == null) {
+                val candidate = StringUtils.generateString(length)
+                if (guildHandler.getGuildByCode(candidate) == null) {
+                    code = candidate
+                }
+            }
+        }
 
-        currentCommandIssuer.sendInfo(Messages.CODES__CREATED, "{code}", code, "{amount}", uses.toString())
+        val uniqueCode = code ?: throw ExpectationNotMet(Messages.CODES__GENERATION_FAILED)
+
+        guild.addCode(uniqueCode, uses, player)
+
+        currentCommandIssuer.sendInfo(Messages.CODES__CREATED, "{code}", uniqueCode, "{amount}", uses.toString())
     }
 
     @Subcommand("code delete")

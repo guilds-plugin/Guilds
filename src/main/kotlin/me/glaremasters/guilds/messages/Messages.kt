@@ -219,6 +219,7 @@ enum class Messages : MessageKeyProvider {
     CODES__INFO,
     CODES__MAX,
     CODES__INVALID_USES,
+    CODES__GENERATION_FAILED,
     CODES__GUILD_MESSAGE,
 
     VAULTS__MAXED,
