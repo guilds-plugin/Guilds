@@ -804,7 +804,7 @@ public class GuildHandler {
      */
     public boolean blacklistCheck(String name, SettingsManager settingsManager) {
         if (settingsManager.getProperty(GuildSettings.BLACKLIST_SENSITIVE))
-            return settingsManager.getProperty(GuildSettings.BLACKLIST_WORDS).stream().anyMatch(s -> s.toLowerCase(Locale.ROOT).contains(name));
+            return settingsManager.getProperty(GuildSettings.BLACKLIST_WORDS).stream().anyMatch(s -> name.contains(s.toLowerCase(Locale.ROOT)));
         else
             return settingsManager.getProperty(GuildSettings.BLACKLIST_WORDS).stream().anyMatch(s -> s.equalsIgnoreCase(name));
     }
