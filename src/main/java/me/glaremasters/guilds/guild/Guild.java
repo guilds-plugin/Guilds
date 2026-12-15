@@ -6,6 +6,7 @@ import me.glaremasters.guilds.Guilds;
 import me.glaremasters.guilds.configuration.sections.GuildListSettings;
 import me.glaremasters.guilds.messages.Messages;
 import me.glaremasters.guilds.utils.LoggingUtils;
+import me.glaremasters.guilds.utils.PlayerUtils;
 import me.glaremasters.guilds.utils.RoleUtils;
 import net.milkbowl.vault.permission.Permission;
 import org.bukkit.Bukkit;
@@ -443,7 +444,7 @@ public class Guild {
             return "";
         }
         StringBuilder builder = new StringBuilder();
-        gc.getRedeemers().forEach(r -> builder.append(Bukkit.getOfflinePlayer(r).getName() + ", "));
+        gc.getRedeemers().forEach(r -> builder.append(PlayerUtils.getPlayerName(r) + ", "));
         builder.setLength(builder.length() - 2);
         return builder.toString();
     }

@@ -95,7 +95,7 @@ internal class CommandCode : BaseCommand() {
 
         currentCommandIssuer.sendInfo(Messages.CODES__INFO, "{code}", guildCode.id,
                 "{amount}", guildCode.uses.toString(),
-                "{creator}", PlayerUtils.getPlayer(guildCode.creator).name,
+                "{creator}", PlayerUtils.getPlayerName(guildCode.creator),
                 "{redeemers}", guild.getRedeemers(code))
     }
 
