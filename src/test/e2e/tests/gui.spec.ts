@@ -667,6 +667,14 @@ test('a stale guild list row opens nothing after the guild is recreated under th
         timeout: 10_000,
         message: 'a fresh list row should open the recreated guild\'s members',
     }).toBe(true);
+
+    // Delete the recreated guild here rather than leaving it to teardown: this test created
+    // the same name twice, and teardown tracks guilds by name, so it would try to remove the
+    // recreated guild a second time and wait out its balance probe on a guild that is gone.
+    await guilds.run(player, '/guild delete');
+    await expect(player).toHaveReceivedMessage(MSG.deleteWarning);
+    await guilds.confirm(player);
+    await expect(player).toHaveReceivedMessage(MSG.deleteSuccess(mine));
 });
 
 test('a stale info GUI members button opens nothing after the guild is deleted', async ({ player, createPlayer, guilds }) => {
