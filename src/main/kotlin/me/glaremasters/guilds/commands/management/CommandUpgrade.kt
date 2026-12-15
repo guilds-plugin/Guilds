@@ -22,6 +22,7 @@ import me.glaremasters.guilds.guild.GuildHandler
 import me.glaremasters.guilds.messages.Messages
 import me.glaremasters.guilds.utils.Constants
 import me.glaremasters.guilds.utils.EconomyUtils
+import me.glaremasters.guilds.utils.LoggingUtils
 import net.milkbowl.vault.permission.Permission
 import org.bukkit.Bukkit
 import org.bukkit.entity.Player
@@ -48,6 +49,11 @@ internal class CommandUpgrade : BaseCommand() {
         // getGuildTier(level + 1)!! threw whenever that exact level was absent from tiers.yml.
         val next = guildHandler.getNextGuildTier(guild) ?: throw ExpectationNotMet(Messages.UPGRADE__TIER_MAX)
         val cost = next.cost
+
+        if (!EconomyUtils.isValidPrice(cost)) {
+            LoggingUtils.warn("Refusing guild upgrade for guild ${guild.id}: configured cost $cost for tier ${next.level} is negative or not finite.")
+            throw ExpectationNotMet(Messages.ERROR__INVALID_PRICE)
+        }
 
         if (guildHandler.memberCheck(guild)) {
             throw ExpectationNotMet(Messages.UPGRADE__NOT_ENOUGH_MEMBERS, "{amount}", guild.tier.membersToRankup.toString())

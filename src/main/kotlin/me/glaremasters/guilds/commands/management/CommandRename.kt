@@ -21,6 +21,7 @@ import me.glaremasters.guilds.utils.ClaimUtils
 import me.glaremasters.guilds.utils.Constants
 import me.glaremasters.guilds.utils.EconomyUtils
 import me.glaremasters.guilds.utils.GuildInputValidator
+import me.glaremasters.guilds.utils.LoggingUtils
 import me.glaremasters.guilds.utils.StringUtils
 import org.bukkit.Bukkit
 import org.bukkit.entity.Player
@@ -54,6 +55,12 @@ internal class CommandRename : BaseCommand() {
         }
 
         val renameCost = settingsManager.getProperty(CostSettings.RENAME)
+
+        if (!EconomyUtils.isValidPrice(renameCost)) {
+            LoggingUtils.warn("Refusing guild rename for guild ${guild.id}: configured rename price $renameCost is negative or not finite.")
+            throw ExpectationNotMet(Messages.ERROR__INVALID_PRICE)
+        }
+
         val charge = renameCost != 0.0
 
         if (charge && !EconomyUtils.hasEnough(guild.balance, renameCost)) {

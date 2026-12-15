@@ -54,6 +54,7 @@ enum class Messages : MessageKeyProvider {
     ERROR__TRANSFER_SAME_PERSON,
     ERROR__PLAYER_NO_EXIST,
     ERROR__ACTION_STALE,
+    ERROR__INVALID_PRICE,
 
     BANK__BALANCE,
     BANK__DEPOSIT_SUCCESS,

@@ -22,6 +22,7 @@ import me.glaremasters.guilds.guild.GuildHandler
 import me.glaremasters.guilds.messages.Messages
 import me.glaremasters.guilds.utils.Constants
 import me.glaremasters.guilds.utils.EconomyUtils
+import me.glaremasters.guilds.utils.LoggingUtils
 import net.milkbowl.vault.economy.Economy
 import org.bukkit.Bukkit
 import org.bukkit.entity.Player
@@ -116,6 +117,11 @@ internal class CommandHome : BaseCommand() {
         }
 
         val cost = settingsManager.getProperty(CostSettings.SETHOME)
+
+        if (!EconomyUtils.isValidPrice(cost)) {
+            LoggingUtils.warn("Refusing sethome for guild ${guild.id}: configured sethome price $cost is negative or not finite.")
+            throw ExpectationNotMet(Messages.ERROR__INVALID_PRICE)
+        }
 
         if (!EconomyUtils.hasEnough(guild.balance, cost)) {
             throw ExpectationNotMet(Messages.BANK__NOT_ENOUGH_BANK)
