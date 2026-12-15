@@ -23,6 +23,7 @@ import net.milkbowl.vault.permission.Permission;
 import org.bukkit.Bukkit;
 import org.bukkit.OfflinePlayer;
 import org.bukkit.entity.Player;
+import org.bukkit.event.Event;
 import org.bukkit.plugin.PluginManager;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -169,6 +170,68 @@ class EconomyTransactionTest {
 
         assertEquals(STARTING_BALANCE + 150.0, balance[0], 0.001);
         assertEquals(350.0, guild.getBalance(), 0.001);
+    }
+
+    @Test
+    @DisplayName("a deposit listener crediting the bank is not overwritten by the deposit")
+    void depositListenerCreditIsPreserved() {
+        final Guild guild = guildWithBalance(500.0);
+        final CommandBank command = new CommandBank();
+        command.setEconomy(economy);
+
+        try (MockedStatic<Bukkit> bukkit = mockBukkitSettingBalance(guild, 600.0)) {
+            command.deposit(player, guild, 250.0);
+        }
+
+        assertEquals(STARTING_BALANCE - 250.0, balance[0], 0.001);
+        assertEquals(850.0, guild.getBalance(), 0.001, "the listener credit and the deposit should both count");
+    }
+
+    @Test
+    @DisplayName("a deposit listener pushing the bank over the tier maximum refuses the deposit before Vault")
+    void depositListenerPushOverTierMaxIsRefusedBeforeVault() {
+        final Guild guild = guildWithBalance(9900.0);
+        final CommandBank command = new CommandBank();
+        command.setEconomy(economy);
+
+        try (MockedStatic<Bukkit> bukkit = mockBukkitSettingBalance(guild, 9950.0)) {
+            assertThrows(ExpectationNotMet.class, () -> command.deposit(player, guild, 100.0));
+        }
+
+        assertEquals(STARTING_BALANCE, balance[0], 0.001, "a refused deposit must not take money from the player");
+        assertEquals(9950.0, guild.getBalance(), 0.001);
+        Mockito.verify(economy, Mockito.never()).withdrawPlayer(Mockito.any(OfflinePlayer.class), Mockito.anyDouble());
+    }
+
+    @Test
+    @DisplayName("a withdrawal listener spending the bank aborts the withdrawal")
+    void withdrawListenerSpendAbortsWithdrawal() {
+        final Guild guild = guildWithBalance(500.0);
+        final CommandBank command = new CommandBank();
+        command.setEconomy(economy);
+
+        try (MockedStatic<Bukkit> bukkit = mockBukkitSettingBalance(guild, 100.0)) {
+            assertThrows(ExpectationNotMet.class, () -> command.withdraw(player, guild, 150.0));
+        }
+
+        assertEquals(STARTING_BALANCE, balance[0], 0.001, "an aborted withdrawal must not pay the player");
+        assertEquals(100.0, guild.getBalance(), 0.001);
+        Mockito.verify(economy, Mockito.never()).depositPlayer(Mockito.any(OfflinePlayer.class), Mockito.anyDouble());
+    }
+
+    @Test
+    @DisplayName("a withdrawal listener crediting the bank is not overwritten by the withdrawal")
+    void withdrawListenerCreditIsPreserved() {
+        final Guild guild = guildWithBalance(500.0);
+        final CommandBank command = new CommandBank();
+        command.setEconomy(economy);
+
+        try (MockedStatic<Bukkit> bukkit = mockBukkitSettingBalance(guild, 600.0)) {
+            command.withdraw(player, guild, 150.0);
+        }
+
+        assertEquals(STARTING_BALANCE + 150.0, balance[0], 0.001);
+        assertEquals(450.0, guild.getBalance(), 0.001, "the listener credit and the withdrawal should both count");
     }
 
     @Test
@@ -319,6 +382,18 @@ class EconomyTransactionTest {
                 .name("Tier 1")
                 .maxBankBalance(10_000.0)
                 .build();
+    }
+
+    private static MockedStatic<Bukkit> mockBukkitSettingBalance(Guild guild, double balance) {
+        final PluginManager pluginManager = Mockito.mock(PluginManager.class);
+        Mockito.doAnswer(invocation -> {
+            guild.setBalance(balance);
+            return null;
+        }).when(pluginManager).callEvent(Mockito.any(Event.class));
+
+        final MockedStatic<Bukkit> bukkit = Mockito.mockStatic(Bukkit.class);
+        bukkit.when(Bukkit::getPluginManager).thenReturn(pluginManager);
+        return bukkit;
     }
 
     private static MockedStatic<Bukkit> mockBukkit() {
