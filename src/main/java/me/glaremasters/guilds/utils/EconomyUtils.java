@@ -47,6 +47,18 @@ public class EconomyUtils {
     }
 
     /**
+     * Checks whether a configured price can be charged. Zero is a valid price (the feature is
+     * free); a negative price would credit the guild bank instead of charging it, and a
+     * non-finite price would poison the balance.
+     *
+     * @param price the configured price
+     * @return `true` if the price is finite and not negative, `false` otherwise
+     */
+    public static boolean isValidPrice(double price) {
+        return Double.isFinite(price) && price >= 0;
+    }
+
+    /**
      * Formats an integer value as a string with a currency-style comma separator.
      *
      * @param input the integer value to format
