@@ -145,6 +145,7 @@ error:
   transfer-same-person: "&cDesculpe, você não pode transferir uma guilda para a mesma pessoa que já é a dona da guilda!"
   player-no-exist: "&cDesculpe, não parece que o jogador foi visto alguma vez no servidor!"
   action-stale: "&cThat confirmation is no longer valid. Please run the command again."
+  invalid-price: "&cThis action has an invalid price configured. It cannot be completed until an administrator fixes it."
 bank:
   balance: "&aSua guild tem um saldo de {amount}."
   deposit-success: "&aO jogador {player} depositou {amount} no Banco da Guilda. Seu novo total é de {total}."
@@ -303,6 +304,7 @@ codes:
   info: "&aInformações sobre o código de convite:\n&aCódigo: &6{code}\n&aUsos: &6{amount}\n&aCriador: &6{creator}\n&aUtilizadores: &6{redeemers}"
   max: "&cVocê já tem muitos códigos de convite ativos em sua guild!"
   invalid-uses: "&cAn invite code must have at least one use!"
+  generation-failed: "&cGuilds could not generate a unique invite code. Please try again, or ask an administrator to increase the invite code length in the config."
 vaults:
   maxed: "&cVocê não pode abrir esse cofre, pois já tem a quantidade máxima de cofres disponivel para a camada de sua guild!"
   blacklisted: "&cVocê não pode oclocar este item no Cofre da sua Guilda porque ele está na lista negra!"

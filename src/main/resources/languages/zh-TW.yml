@@ -145,6 +145,7 @@ error:
   transfer-same-person: "&c抱歉，您無法將該公會轉讓給該公會的會長！"
   player-no-exist: "&c抱歉，但是這位玩家之前似乎從未加入過伺服器"
   action-stale: "&cThat confirmation is no longer valid. Please run the command again."
+  invalid-price: "&cThis action has an invalid price configured. It cannot be completed until an administrator fixes it."
 bank:
   balance: "&a您的公會銀行目前有： {amount}元"
   deposit-success: "&a{player} 剛剛在公會銀行中存入了 {amount} 元。目前銀行總額是 {total}"
@@ -303,6 +304,7 @@ codes:
   info: "&a邀請碼資訊:\n&aID: &6{code}\n&a已使用: &6{amount}\n&a創建者: &6{creator}\n&a使用者: &6{redeemers}"
   max: "&c你公會中的邀請碼已達上限"
   invalid-uses: "&cAn invite code must have at least one use!"
+  generation-failed: "&cGuilds could not generate a unique invite code. Please try again, or ask an administrator to increase the invite code length in the config."
 vaults:
   maxed: "&c你不能打開這個保險庫，因為你的公會等級已經達到了最大保險庫數量！"
   blacklisted: "&c你無法將該物品放入你的公會保險庫，因為它被列入黑名單！"

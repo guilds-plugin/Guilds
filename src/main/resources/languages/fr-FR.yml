@@ -145,6 +145,7 @@ error:
   transfer-same-person: "&cDésolé, vous ne pouvez pas transférer une guilde à la même personne qui est déjà le chef de cette guilde !"
   player-no-exist: "&cDésolé, il ne semble pas que ce joueur ait déjà été sur le serveur !"
   action-stale: "&cThat confirmation is no longer valid. Please run the command again."
+  invalid-price: "&cThis action has an invalid price configured. It cannot be completed until an administrator fixes it."
 bank:
   balance: "&aVotre guilde possède : {amount}."
   deposit-success: "&a{player} vient de déposer {amount} dans la banque de Guilde. Votre nouveau total est de {total}."
@@ -303,6 +304,7 @@ codes:
   info: "&aInformation du code d'invitation:\n&aID: &6{code}\n&aUtilisations: &6{amount}\n&aCréateur: &6{creator}\n&aUtilisateur: &6{redeemers}"
   max: "&cVous avez déjà trop de codes d'utilisation actifs dans votre guilde !"
   invalid-uses: "&cAn invite code must have at least one use!"
+  generation-failed: "&cGuilds could not generate a unique invite code. Please try again, or ask an administrator to increase the invite code length in the config."
 vaults:
   maxed: "&cVous ne pouvez pas ouvrir ce coffre car vous avez déjà le nombre maximum de coffre pour le rang de votre Guilde !"
   blacklisted: "&cVous ne pouvez mettre cet item dans votre coffre fort de guilde."

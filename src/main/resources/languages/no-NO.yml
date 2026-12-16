@@ -145,6 +145,7 @@ error:
   transfer-same-person: "&cBeklager, du kan ikke overførre en guild fra samme personen som allerede er leder over den guilden!"
   player-no-exist: "&cBeklager, det ser ut som at denne spilleren har aldri hvert på denne server før!"
   action-stale: "&cThat confirmation is no longer valid. Please run the command again."
+  invalid-price: "&cThis action has an invalid price configured. It cannot be completed until an administrator fixes it."
 bank:
   balance: "&aDin guilds bank har {amount} penger."
   deposit-success: "&a{player} har satt in {amount} i guild banken. {total} penger inni banken nå."
@@ -303,6 +304,7 @@ codes:
   info: "&aInvite Code Information:\n&aID: &6{code}\n&aUses: &6{amount}\n&aCreator: &6{creator}\n&aRedeemers: &6{redeemers}"
   max: "&cYou already have too many active invite codes in your guild!"
   invalid-uses: "&cAn invite code must have at least one use!"
+  generation-failed: "&cGuilds could not generate a unique invite code. Please try again, or ask an administrator to increase the invite code length in the config."
 vaults:
   maxed: "&cYou can't open this vault because you already have the max amount of vaults for your Guild Tier!"
   blacklisted: "&cYou can't put that item in your Guild Vault because it is blacklisted!"

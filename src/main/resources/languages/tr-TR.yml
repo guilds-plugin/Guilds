@@ -145,6 +145,7 @@ error:
   transfer-same-person: "&cÜzgünüz, bir loncayı zaten o loncanın lideri olan aynı kişiye transfer edemezsiniz!"
   player-no-exist: "&cÜzgünüz, görünüşe göre bu oyuncu daha önce sunucuya girmemiş!"
   action-stale: "&cThat confirmation is no longer valid. Please run the command again."
+  invalid-price: "&cThis action has an invalid price configured. It cannot be completed until an administrator fixes it."
 bank:
   balance: "&aLoncanın bankasının bakiyesi {amount}."
   deposit-success: "&a{player} isimli oyuncu {amount} miktarında parayı Lonca Bankası'na yatırdı. Toplamda mevcut yeni değer {total}'dir."
@@ -303,6 +304,7 @@ codes:
   info: "&aInvite Code Information:\n&aID: &6{code}\n&aUses: &6{amount}\n&aCreator: &6{creator}\n&aRedeemers: &6{redeemers}"
   max: "&cLoncada zaten çok fazla aktif davet kodu var!"
   invalid-uses: "&cAn invite code must have at least one use!"
+  generation-failed: "&cGuilds could not generate a unique invite code. Please try again, or ask an administrator to increase the invite code length in the config."
 vaults:
   maxed: "&cBu kasayı açamazsınız çünkü Lonca Aşaması için maksimum miktarda kasaya sahipsiniz!"
   blacklisted: "&cBu eşyayı Lonca Kasanıza koyamazsınız çünkü kara listeye alınmış!"

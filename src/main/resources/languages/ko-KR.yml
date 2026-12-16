@@ -145,6 +145,7 @@ error:
   transfer-same-person: "&c미안합니다, 길드를 이미 그 길드의 리더인 같은 사람에게 옮길 수는 없습니다!"
   player-no-exist: "&c미안합니다, 그 플레이어가 전에 서버에 접속한 적이 없는 것 같아요!"
   action-stale: "&cThat confirmation is no longer valid. Please run the command again."
+  invalid-price: "&cThis action has an invalid price configured. It cannot be completed until an administrator fixes it."
 bank:
   balance: "&c길드의 은행은 잔고가 {amount} 있습니다."
   deposit-success: "&a{player} 방금 길드뱅크에 {amount} 입금했어요. 새 총계는 {total} 예요."
@@ -303,6 +304,7 @@ codes:
   info: "&a초대 코드 정보:\n&aID: &6{code}\n&a사용: &6{amount}\n&a크리에이터: &6{creator}\n&a구속자: &6{redeemers}"
   max: "&c길드에 이미 활성화된 초대 코드가 너무 많습니다!"
   invalid-uses: "&cAn invite code must have at least one use!"
+  generation-failed: "&cGuilds could not generate a unique invite code. Please try again, or ask an administrator to increase the invite code length in the config."
 vaults:
   maxed: "&c이미 길드 등급에 대한 최대 금고 수가 있으므로 이 금고를 열 수 없습니다!"
   blacklisted: "&c그 아이템은 블랙리스트에 있으므로 길드 금고에 넣을 수 없습니다!"

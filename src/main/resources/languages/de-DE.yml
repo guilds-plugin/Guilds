@@ -145,6 +145,7 @@ error:
   transfer-same-person: "&cEntschuldigung, du kannst die Gilde nicht zu der Person transferieren, die bereits der Anführer der Gilde ist!"
   player-no-exist: "&cEntschuldigung, dieser Spieler scheint noch nie auf dem Server gewesen zu sein!"
   action-stale: "&cThat confirmation is no longer valid. Please run the command again."
+  invalid-price: "&cThis action has an invalid price configured. It cannot be completed until an administrator fixes it."
 bank:
   balance: "&aDie Bank deiner Gilde hat ein Guthaben con {amount}."
   deposit-success: "&a{player} hat gerade {amount} in der Gildenbank deponiert. Der neue Kontostand beträgt nun {total}."
@@ -303,6 +304,7 @@ codes:
   info: "&aEinladungs-Code Info:\n&aID: &6{code}\n&aBenutzungen: &6{amount}\n&aErsteller: &6{creator}\n&aEingelöst von: &6{redeemers}"
   max: "&cDu hast bereits zu viele aktive Einladungscodes in deiner Gilde!"
   invalid-uses: "&cAn invite code must have at least one use!"
+  generation-failed: "&cGuilds could not generate a unique invite code. Please try again, or ask an administrator to increase the invite code length in the config."
 vaults:
   maxed: "&cDu kannst diesen Tresor nicht öffnen, weil du bereits die maximale Anzahl an Tresoren für deine Gilden-Stufe erreicht hast!"
   blacklisted: "&cDu kannst diese Art von Gegenstand nicht in einen Gilden-Tresor legen!"
