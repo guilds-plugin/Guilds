@@ -101,6 +101,33 @@ class CooldownAdapterStrictSaveTest {
         assertEquals(1, seed.getAllCooldowns(null).size());
     }
 
+    @Test
+    void malformedExistingJsonReportsIOException() throws Exception {
+        CooldownAdapter adapter = adapter("malformed");
+        adapter.createContainer();
+        Path file = temp.resolve("malformed/cooldowns/cooldowns.json");
+        Files.write(file, "[null]".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+
+        assertThrows(IOException.class, () -> adapter.saveCooldownsStrict(
+                Collections.singletonList(cooldown(Cooldown.Type.Home, UUID.randomUUID(), 222L))));
+    }
+
+    @Test
+    void invalidInputsAreReportedAfterLaterValidCooldownsAreSaved() throws Exception {
+        CooldownAdapter adapter = adapter("partial");
+        adapter.createContainer();
+        Cooldown valid = cooldown(Cooldown.Type.Join, UUID.randomUUID(), 333L);
+
+        assertThrows(IOException.class, () -> adapter.saveCooldownsStrict(Arrays.asList(
+                null,
+                cooldown(Cooldown.Type.Home, UUID.randomUUID(), null),
+                valid)));
+
+        List<Cooldown> stored = adapter.getAllCooldowns();
+        assertEquals(1, stored.size());
+        assertEquals(valid.getCooldownOwner(), stored.get(0).getCooldownOwner());
+    }
+
     private CooldownAdapter adapter(String name) throws IOException {
         Guilds guilds = Mockito.mock(Guilds.class);
         Mockito.when(guilds.getDataFolder()).thenReturn(temp.resolve(name).toFile());
@@ -109,7 +136,7 @@ class CooldownAdapterStrictSaveTest {
         return new CooldownAdapter(guilds, db);
     }
 
-    private Cooldown cooldown(Cooldown.Type type, UUID owner, long expiry) {
+    private Cooldown cooldown(Cooldown.Type type, UUID owner, Long expiry) {
         return new Cooldown(UUID.randomUUID(), type, owner, expiry);
     }
 }

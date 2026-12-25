@@ -65,24 +65,48 @@ public class CooldownJsonProvider implements CooldownProvider {
 
     /** Adds a snapshot in one read and one atomic write while preserving existing record order. */
     public void saveCooldownsStrict(Collection<Cooldown> cooldowns) throws IOException {
+        if (cooldowns == null) throw new IOException("Failed to save cooldown batch: snapshot is null");
         if (cooldowns.isEmpty()) return;
 
         List<Cooldown> current = getAllCooldowns(null);
         Set<String> keys = new HashSet<>();
         for (Cooldown existing : current) {
+            if (existing == null || existing.getCooldownType() == null || existing.getCooldownOwner() == null) {
+                throw new IOException("Failed to save cooldown batch: existing JSON contains a malformed cooldown");
+            }
             keys.add(key(existing.getCooldownType().getTypeName(), existing.getCooldownOwner().toString()));
         }
 
+        IOException failure = null;
         boolean changed = false;
         for (Cooldown cooldown : cooldowns) {
-            String key = key(cooldown.getCooldownType().getTypeName(), cooldown.getCooldownOwner().toString());
-            if (keys.add(key)) {
-                current.add(new Cooldown(UUID.randomUUID(), cooldown.getCooldownType(), cooldown.getCooldownOwner(), cooldown.getCooldownExpiry()));
-                changed = true;
+            try {
+                if (cooldown == null) throw new IllegalArgumentException("cooldown is null");
+                String key = key(cooldown.getCooldownType().getTypeName(), cooldown.getCooldownOwner().toString());
+                if (!keys.contains(key)) {
+                    Long expiry = cooldown.getCooldownExpiry();
+                    if (expiry == null) throw new IllegalArgumentException("cooldown expiry is null");
+                    current.add(new Cooldown(UUID.randomUUID(), cooldown.getCooldownType(), cooldown.getCooldownOwner(), expiry));
+                    keys.add(key);
+                    changed = true;
+                }
+            } catch (RuntimeException e) {
+                String identity = cooldown == null ? "<null cooldown>" : cooldown.getCooldownType() + " for " + cooldown.getCooldownOwner();
+                IOException next = new IOException("Failed to save cooldown " + identity, e);
+                if (failure == null) failure = next;
+                else failure.addSuppressed(next);
             }
         }
 
-        if (changed) writeCooldownFile(cooldownFile, current);
+        if (changed) {
+            try {
+                writeCooldownFile(cooldownFile, current);
+            } catch (IOException e) {
+                if (failure == null) failure = e;
+                else failure.addSuppressed(e);
+            }
+        }
+        if (failure != null) throw failure;
     }
 
     @Override
