@@ -65,11 +65,6 @@ jobs:
       - name: Make Gradle wrapper executable
         run: chmod +x ./gradlew
 
-      - name: Build the production jar
-        # The suite runs the real shaded plugin, so this is the artifact under test — not a
-        # test-only build of it.
-        run: ./gradlew shadowJar --no-daemon --stacktrace --no-configuration-cache
-
       # npm is the only dependency worth caching here. Plugwright downloads Paper and the three
       # plugin jars into the server directory, and `plugwrightClean` deletes that directory at the
       # start of every provision — so caching it would restore stale worlds and player records
