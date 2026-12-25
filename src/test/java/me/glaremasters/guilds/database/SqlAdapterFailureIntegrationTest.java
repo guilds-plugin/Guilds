@@ -181,6 +181,13 @@ class SqlAdapterFailureIntegrationTest {
             String recoveredJson = Guilds.getGson().toJson(recoveredRecord, GuildChallenge.class);
             challengeAdapter.saveChallengeRecords(Map.of(recoveredRecord.getId().toString(), recoveredJson));
             assertEquals(4L, rowCount(jdbi, challengeTable));
+            String recoveredArenaName = jdbi.withHandle(handle -> handle.createQuery(
+                            "SELECT " + jsonStringValue(backend, "$.arena.name") + " FROM " + challengeTable
+                                    + " WHERE id = :id")
+                    .bind("id", recoveredRecord.getId().toString())
+                    .mapTo(String.class)
+                    .one());
+            assertEquals("recovered", recoveredArenaName);
         } finally {
             jdbi.useHandle(handle -> {
                 handle.execute("DROP TABLE IF EXISTS " + guildTable);
