@@ -2,13 +2,9 @@ name: E2E (Plugwright)
 
 # End-to-end tests against a real Paper server with real player bots.
 #
-# This originally shipped as `workflow_dispatch` only, on the assumption that a maintainer would run
-# it on demand. That does not work: GitHub resolves a dispatch target against the default branch, so
-# a workflow that exists only in a feature branch returns 404 and cannot be run at all. The suite
-# would have been unreachable until after the merge it is supposed to guard.
-#
-# So it runs on pull requests. `workflow_dispatch` stays for re-running a single version by hand.
-# If it proves too slow or too noisy to gate, deleting the `pull_request` key is the whole change.
+# Pull requests split complete spec files across two independent hosted runners. Workflow dispatch
+# keeps the full suite in one runner so its existing testFiles/testNames arguments keep working.
+# The plugin preflight file runs before filtered main specs, so every shard checks it independently.
 on:
   pull_request:
   workflow_dispatch:
@@ -30,19 +26,34 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  e2e:
-    name: Plugwright ${{ inputs.minecraft-version || '1.21.8' }}
+  plan:
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
-    # Paper's first start generates three worlds and the plugins do their own setup. The suite
-    # itself takes about ten minutes; the margin is for a cold npm and Paper cache.
+    outputs:
+      shards: ${{ steps.plan.outputs.shards }}
+    steps:
+      - name: Checkout sources
+        uses: actions/checkout@v7
+
+      - name: Validate shard coverage
+        id: plan
+        run: node src/test/e2e/plan-shards.mjs matrix
+
+  e2e-shard:
+    if: github.event_name == 'pull_request'
+    needs: plan
+    name: Plugwright shard ${{ matrix.id }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.shards) }}
     timeout-minutes: 45
 
     env:
-      E2E_MINECRAFT_VERSION: ${{ inputs.minecraft-version || '1.21.8' }}
-      # The runner's per-test default is 30s. The cooldown tests genuinely wait on a real three
-      # second cooldown expiring and then re-trying, which puts them in the mid-20s — close enough
-      # to 30s that ordinary variation would fail them. 60s is headroom for that, not permission
-      # for a test to hang: anything actually broken fails on an assertion well before this.
+      E2E_MINECRAFT_VERSION: "1.21.8"
+      E2E_TEST_FILES: ${{ join(matrix.files, ',') }}
       TEST_TIMEOUT: "60000"
 
     steps:
@@ -53,8 +64,6 @@ jobs:
         uses: actions/setup-java@v5
         with:
           distribution: temurin
-          # Plugwright launches the server with a provisioned JDK; the Gradle build itself is
-          # pinned to Java 21 by the toolchain in build.gradle.kts.
           java-version: "21"
 
       - name: Setup Gradle
@@ -65,12 +74,55 @@ jobs:
       - name: Make Gradle wrapper executable
         run: chmod +x ./gradlew
 
-      # npm is the only dependency worth caching here. Plugwright downloads Paper and the three
-      # plugin jars into the server directory, and `plugwrightClean` deletes that directory at the
-      # start of every provision — so caching it would restore stale worlds and player records
-      # between runs, which is exactly the shared state this suite is written to avoid. Those
-      # downloads are a few hundred MB against a 45-minute budget, and re-fetching them is what
-      # makes each run start from a genuinely clean server.
+      - name: Set up Node
+        uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: src/test/e2e/package-lock.json
+
+      - name: Run the E2E shard
+        run: ./gradlew plugwrightTest -Pe2eMinecraftVersion="$E2E_MINECRAFT_VERSION" -PtestFiles="$E2E_TEST_FILES" --no-daemon --stacktrace
+
+      - name: Upload shard logs and test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-shard-${{ matrix.id }}
+          if-no-files-found: warn
+          retention-days: 14
+          path: |
+            build/reports/plugwright/**
+            src/test/e2e/generated/*/run/logs/**
+
+  e2e-full:
+    if: github.event_name == 'workflow_dispatch'
+    name: Plugwright manual full suite
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    env:
+      E2E_MINECRAFT_VERSION: ${{ inputs.minecraft-version || '1.21.8' }}
+      TEST_TIMEOUT: "60000"
+
+    steps:
+      - name: Checkout sources
+        uses: actions/checkout@v7
+
+      - name: Set up Java
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-provider: basic
+
+      - name: Make Gradle wrapper executable
+        run: chmod +x ./gradlew
+
       - name: Set up Node
         uses: actions/setup-node@v5
         with:
@@ -81,20 +133,55 @@ jobs:
       - name: Run the E2E suite
         run: ./gradlew plugwrightTest -Pe2eMinecraftVersion="$E2E_MINECRAFT_VERSION" --no-daemon --stacktrace ${{ inputs.gradle-args }}
 
-      # A failed assertion fails the step above, which fails the job. Uploading unconditionally
-      # keeps the server log around for the failures that are not assertion failures at all: a
-      # plugin that throws on startup, a dependency that did not load, a port already in use.
-      # The JSON and JUnit reports both live under build/reports/plugwright.
       - name: Upload server logs and test reports
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: e2e-${{ inputs.minecraft-version || '1.21.8' }}
+          name: e2e-full-${{ inputs.minecraft-version || '1.21.8' }}
           if-no-files-found: warn
           retention-days: 14
           path: |
             build/reports/plugwright/**
             src/test/e2e/generated/*/run/logs/**
+
+  e2e-gate:
+    if: always()
+    needs: [plan, e2e-shard, e2e-full]
+    name: Plugwright ${{ inputs.minecraft-version || '1.21.8' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout sources
+        uses: actions/checkout@v7
+
+      - name: Download shard reports
+        if: github.event_name == 'pull_request'
+        uses: actions/download-artifact@v5
+        with:
+          pattern: e2e-shard-*
+          path: shard-reports
+          merge-multiple: false
+
+      - name: Verify all shard reports and pass state
+        if: github.event_name == 'pull_request'
+        env:
+          SHARD_RESULT: ${{ needs.e2e-shard.result }}
+        run: |
+          node src/test/e2e/plan-shards.mjs verify shard-reports
+          test "$SHARD_RESULT" = success
+
+      - name: Require the selected E2E run to pass
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          SHARD_RESULT: ${{ needs.e2e-shard.result }}
+          FULL_RESULT: ${{ needs.e2e-full.result }}
+        run: |
+          if [[ "$EVENT_NAME" == pull_request && "$SHARD_RESULT" == success ]]; then
+            exit 0
+          fi
+          if [[ "$EVENT_NAME" == workflow_dispatch && "$FULL_RESULT" == success ]]; then
+            exit 0
+          fi
+          exit 1
 
 # No merge, no deploy: this workflow builds, tests and reports. The jar it produces is never
 # published from here, and the job holds no write permission beyond its own checks.
