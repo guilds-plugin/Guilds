@@ -62,6 +62,7 @@ public class GuildHandler {
     private final Guilds guildsPlugin;
     private final SettingsManager settingsManager;
     private final Map<UUID, Guild> guilds = new HashMap<>();
+    private final GuildRankingCache rankingCache = new GuildRankingCache(() -> guilds.values());
     private final List<GuildRole> roles = new ArrayList<>();
     private final List<GuildTier> tiers = new ArrayList<>();
     private final List<Player> spies = new ArrayList<>();
@@ -1392,6 +1393,18 @@ public class GuildHandler {
 
     public Map<UUID, Guild> getGuilds() {
         return this.guilds;
+    }
+
+    public List<Guild> getTopWins() {
+        return rankingCache.topWins();
+    }
+
+    public List<Guild> getTopLosses() {
+        return rankingCache.topLosses();
+    }
+
+    public List<Guild> getTopWlr() {
+        return rankingCache.topWlr();
     }
 
     public List<Player> getSpies() {
