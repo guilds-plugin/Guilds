@@ -56,7 +56,7 @@ public final class PersistenceSnapshot {
             ArenaHandler arenaHandler, ChallengeHandler challengeHandler, CooldownHandler cooldownHandler) {
         List<IOException> failures = new ArrayList<>();
         Map<String, String> guildRecords = new LinkedHashMap<>();
-        for (Guild guild : guildHandler.getGuilds().values()) {
+        for (Guild guild : guildHandler.snapshotGuilds()) {
             try {
                 guildRecords.put(guild.getId().toString(), guildHandler.captureSerializedGuild(guild));
             } catch (RuntimeException e) {

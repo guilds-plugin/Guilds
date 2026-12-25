@@ -1208,8 +1208,9 @@ public class GuildHandler {
      * @param guild the guild to check
      */
     public void removeAlliesOnDelete(Guild guild) {
-        getGuilds().values().forEach(g -> g.getPendingAllies().removeIf(x -> x.equals(guild.getId())));
-        getGuilds().values().forEach(g -> g.getAllies().removeIf(x -> x.equals(guild.getId())));
+        List<Guild> guildSnapshot = snapshotGuilds();
+        guildSnapshot.forEach(g -> g.getPendingAllies().removeIf(x -> x.equals(guild.getId())));
+        guildSnapshot.forEach(g -> g.getAllies().removeIf(x -> x.equals(guild.getId())));
     }
 
     /**
@@ -1394,6 +1395,13 @@ public class GuildHandler {
     /** Returns the mutable guild map; callers iterating its views must synchronize on the map. */
     public Map<UUID, Guild> getGuilds() {
         return this.guilds;
+    }
+
+    /** Returns a stable copy of the current guild values for safe iteration. */
+    public List<Guild> snapshotGuilds() {
+        synchronized (guilds) {
+            return new ArrayList<>(guilds.values());
+        }
     }
 
     public List<Guild> getTopWins() {

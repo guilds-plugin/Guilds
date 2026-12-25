@@ -157,6 +157,25 @@ class GuildRankingCacheTest {
         assertEquals(List.of(first), handler.getTopWins());
     }
 
+    @Test
+    void handlerGuildSnapshotSupportsAllyCleanupAfterMapChanges() {
+        GuildHandler handler = new GuildHandler((SettingsManager) null);
+        Guild deleted = guild(9, 1, 1);
+        Guild ally = guild(1, 1, 1);
+        ally.setAllies(new ArrayList<>(List.of(deleted.getId())));
+        ally.setPendingAllies(new ArrayList<>(List.of(deleted.getId())));
+        handler.getGuilds().put(ally.getId(), ally);
+
+        List<Guild> snapshot = handler.snapshotGuilds();
+        handler.getGuilds().remove(ally.getId());
+        assertEquals(List.of(ally), snapshot);
+
+        handler.getGuilds().put(ally.getId(), ally);
+        handler.removeAlliesOnDelete(deleted);
+        assertEquals(List.of(), ally.getAllies());
+        assertEquals(List.of(), ally.getPendingAllies());
+    }
+
     private static Guild guild(long id, int wins, int losses) {
         GuildScore score = new GuildScore();
         score.setWins(wins);
