@@ -80,6 +80,40 @@ public class ChallengeHandler {
     }
 
     /**
+     * Save a completed war without serializing the full history when it is safe to do so.
+     *
+     * <p>Any incomplete tracked challenge keeps the full snapshot path: that snapshot also
+     * captures its current state, and must stay ordered with later war-end and autosave snapshots.
+     * When every other tracked challenge is complete, only this completed record can have changed
+     * as a result of the war-end path.
+     */
+    void saveDataAfterWarEnd(@NotNull GuildChallenge completedChallenge) throws IOException {
+        boolean tracked = false;
+        boolean otherIncomplete = false;
+        for (GuildChallenge challenge : challenges) {
+            if (challenge.getId().equals(completedChallenge.getId())) {
+                tracked = true;
+            } else if (!challenge.isCompleted()) {
+                otherIncomplete = true;
+                break;
+            }
+        }
+        if (!completedChallenge.isCompleted() || !tracked || otherIncomplete) {
+            saveData();
+            return;
+        }
+
+        Map<String, String> records = new LinkedHashMap<>();
+        try {
+            records.put(completedChallenge.getId().toString(), Guilds.getGson().toJson(completedChallenge, GuildChallenge.class));
+        } catch (RuntimeException e) {
+            LoggingUtils.warn("Unable to capture challenge " + completedChallenge.getId()
+                    + "; its stored record will be retained.", e);
+        }
+        guilds.enqueueChallengeRecords(records);
+    }
+
+    /**
      * Create a new Guild Challenge
      * @param challenger the challenging guild
      * @param defender the defending guild
@@ -464,7 +498,7 @@ public class ChallengeHandler {
             Bukkit.getPluginManager().callEvent(new GuildWarEndEvent(challenge.getChallenger(), challenge.getDefender(), challenge.getWinner()));
             try {
                 // Save the details about the challenge
-               saveData();
+               saveDataAfterWarEnd(challenge);
             } catch (IOException e) {
                 LoggingUtils.severe("An error occurred while saving guild challenge data after a war ended.", e);
             }

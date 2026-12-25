@@ -23,6 +23,7 @@ import java.lang.reflect.Field;
 import java.util.Arrays;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.net.URI;
@@ -170,6 +171,23 @@ class SqlAdapterFailureIntegrationTest {
             assertThrows(IOException.class, () -> challengeAdapter.saveChallenge(rejectedChallenge));
             challengeAdapter.saveChallenge(challenge("recovered", left, right, rejectedChallenge.getId()));
             assertEquals(3L, rowCount(jdbi, challengeTable));
+
+            GuildChallenge rejectedRecord = challenge("bad", left, right);
+            String rejectedJson = Guilds.getGson().toJson(rejectedRecord, GuildChallenge.class);
+            assertThrows(IOException.class, () -> challengeAdapter.saveChallengeRecords(
+                    Map.of(rejectedRecord.getId().toString(), rejectedJson)));
+            assertEquals(3L, rowCount(jdbi, challengeTable));
+            GuildChallenge recoveredRecord = challenge("recovered", left, right, rejectedRecord.getId());
+            String recoveredJson = Guilds.getGson().toJson(recoveredRecord, GuildChallenge.class);
+            challengeAdapter.saveChallengeRecords(Map.of(recoveredRecord.getId().toString(), recoveredJson));
+            assertEquals(4L, rowCount(jdbi, challengeTable));
+            String recoveredArenaName = jdbi.withHandle(handle -> handle.createQuery(
+                            "SELECT " + jsonStringValue(backend, "$.arena.name") + " FROM " + challengeTable
+                                    + " WHERE id = :id")
+                    .bind("id", recoveredRecord.getId().toString())
+                    .mapTo(String.class)
+                    .one());
+            assertEquals("recovered", recoveredArenaName);
         } finally {
             jdbi.useHandle(handle -> {
                 handle.execute("DROP TABLE IF EXISTS " + guildTable);
