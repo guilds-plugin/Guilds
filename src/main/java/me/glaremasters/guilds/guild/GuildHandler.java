@@ -61,7 +61,7 @@ public class GuildHandler {
 
     private final Guilds guildsPlugin;
     private final SettingsManager settingsManager;
-    private final Map<UUID, Guild> guilds = new HashMap<>();
+    private final Map<UUID, Guild> guilds = Collections.synchronizedMap(new HashMap<>());
     private final GuildRankingCache rankingCache = new GuildRankingCache(() -> guilds.values());
     private final List<GuildRole> roles = new ArrayList<>();
     private final List<GuildTier> tiers = new ArrayList<>();
@@ -1391,20 +1391,27 @@ public class GuildHandler {
         return this.guildsPlugin;
     }
 
+    /** Returns the mutable guild map; callers iterating its views must synchronize on the map. */
     public Map<UUID, Guild> getGuilds() {
         return this.guilds;
     }
 
     public List<Guild> getTopWins() {
-        return rankingCache.topWins();
+        synchronized (guilds) {
+            return rankingCache.topWins();
+        }
     }
 
     public List<Guild> getTopLosses() {
-        return rankingCache.topLosses();
+        synchronized (guilds) {
+            return rankingCache.topLosses();
+        }
     }
 
     public List<Guild> getTopWlr() {
-        return rankingCache.topWlr();
+        synchronized (guilds) {
+            return rankingCache.topWlr();
+        }
     }
 
     public List<Player> getSpies() {
