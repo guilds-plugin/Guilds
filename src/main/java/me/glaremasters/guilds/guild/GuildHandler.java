@@ -61,7 +61,8 @@ public class GuildHandler {
 
     private final Guilds guildsPlugin;
     private final SettingsManager settingsManager;
-    private final Map<UUID, Guild> guilds = new HashMap<>();
+    private final Map<UUID, Guild> guilds = Collections.synchronizedMap(new HashMap<>());
+    private final GuildRankingCache rankingCache = new GuildRankingCache(() -> guilds.values());
     private final List<GuildRole> roles = new ArrayList<>();
     private final List<GuildTier> tiers = new ArrayList<>();
     private final List<Player> spies = new ArrayList<>();
@@ -1207,8 +1208,9 @@ public class GuildHandler {
      * @param guild the guild to check
      */
     public void removeAlliesOnDelete(Guild guild) {
-        getGuilds().values().forEach(g -> g.getPendingAllies().removeIf(x -> x.equals(guild.getId())));
-        getGuilds().values().forEach(g -> g.getAllies().removeIf(x -> x.equals(guild.getId())));
+        List<Guild> guildSnapshot = snapshotGuilds();
+        guildSnapshot.forEach(g -> g.getPendingAllies().removeIf(x -> x.equals(guild.getId())));
+        guildSnapshot.forEach(g -> g.getAllies().removeIf(x -> x.equals(guild.getId())));
     }
 
     /**
@@ -1390,8 +1392,34 @@ public class GuildHandler {
         return this.guildsPlugin;
     }
 
+    /** Returns the mutable guild map; callers iterating its views must synchronize on the map. */
     public Map<UUID, Guild> getGuilds() {
         return this.guilds;
+    }
+
+    /** Returns a stable copy of the current guild values for safe iteration. */
+    public List<Guild> snapshotGuilds() {
+        synchronized (guilds) {
+            return new ArrayList<>(guilds.values());
+        }
+    }
+
+    public List<Guild> getTopWins() {
+        synchronized (guilds) {
+            return rankingCache.topWins();
+        }
+    }
+
+    public List<Guild> getTopLosses() {
+        synchronized (guilds) {
+            return rankingCache.topLosses();
+        }
+    }
+
+    public List<Guild> getTopWlr() {
+        synchronized (guilds) {
+            return rankingCache.topWlr();
+        }
     }
 
     public List<Player> getSpies() {
