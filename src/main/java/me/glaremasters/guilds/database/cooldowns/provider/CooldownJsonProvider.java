@@ -15,7 +15,10 @@ import java.lang.reflect.Type;
 import java.nio.file.Files;
 import java.sql.Timestamp;
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 public class CooldownJsonProvider implements CooldownProvider {
@@ -60,6 +63,64 @@ public class CooldownJsonProvider implements CooldownProvider {
         writeCooldownFile(cooldownFile, current);
     }
 
+    /** Adds a snapshot in one read and one atomic write while preserving existing record order. */
+    public void saveCooldownsStrict(Collection<Cooldown> cooldowns) throws IOException {
+        if (cooldowns == null) throw new IOException("Failed to save cooldown batch: snapshot is null");
+        if (cooldowns.isEmpty()) return;
+
+        List<Cooldown> current = getAllCooldowns(null);
+        Set<String> keys = new HashSet<>();
+        for (Cooldown existing : current) {
+            if (existing == null || existing.getCooldownType() == null || existing.getCooldownOwner() == null) {
+                throw new IOException("Failed to save cooldown batch: existing JSON contains a malformed cooldown");
+            }
+            keys.add(key(existing.getCooldownType().getTypeName(), existing.getCooldownOwner().toString()));
+        }
+
+        IOException failure = null;
+        boolean changed = false;
+        List<Cooldown> additions = new ArrayList<>();
+        for (Cooldown cooldown : cooldowns) {
+            try {
+                if (cooldown == null) throw new IllegalArgumentException("cooldown is null");
+                String key = key(cooldown.getCooldownType().getTypeName(), cooldown.getCooldownOwner().toString());
+                if (!keys.contains(key)) {
+                    Long expiry = cooldown.getCooldownExpiry();
+                    if (expiry == null) throw new IllegalArgumentException("cooldown expiry is null");
+                    Cooldown addition = new Cooldown(UUID.randomUUID(), cooldown.getCooldownType(), cooldown.getCooldownOwner(), expiry);
+                    current.add(addition);
+                    additions.add(addition);
+                    keys.add(key);
+                    changed = true;
+                }
+            } catch (RuntimeException e) {
+                String identity = cooldown == null ? "<null cooldown>" : cooldown.getCooldownType() + " for " + cooldown.getCooldownOwner();
+                IOException next = new IOException("Failed to save cooldown " + identity, e);
+                if (failure == null) failure = next;
+                else failure.addSuppressed(next);
+            }
+        }
+
+        if (changed) {
+            try {
+                writeCooldownFile(cooldownFile, current);
+            } catch (IOException | RuntimeException batchWriteFailure) {
+                for (Cooldown addition : additions) {
+                    try {
+                        createCooldown(null, addition.getCooldownId().toString(), addition.getCooldownType().getTypeName(),
+                                addition.getCooldownOwner().toString(), new Timestamp(addition.getCooldownExpiry()));
+                    } catch (IOException | RuntimeException e) {
+                        IOException next = new IOException("Failed to save cooldown " + addition.getCooldownType().getTypeName()
+                                + " for " + addition.getCooldownOwner(), e);
+                        if (failure == null) failure = next;
+                        else failure.addSuppressed(next);
+                    }
+                }
+            }
+        }
+        if (failure != null) throw failure;
+    }
+
     @Override
     public void deleteCooldown(@Nullable String tablePrefix, @NotNull String cooldownType, @NotNull String cooldownOwner) throws IOException {
         List<Cooldown> current = getAllCooldowns(tablePrefix);
@@ -68,7 +129,7 @@ public class CooldownJsonProvider implements CooldownProvider {
         writeCooldownFile(cooldownFile, current);
     }
 
-    private void writeCooldownFile(File file, List<Cooldown> cooldowns) throws IOException {
+    protected void writeCooldownFile(File file, List<Cooldown> cooldowns) throws IOException {
         JsonFileUtils.writeAtomically(file, gson.toJson(cooldowns, cooldownCollectionType));
     }
 
@@ -77,6 +138,10 @@ public class CooldownJsonProvider implements CooldownProvider {
                 .filter(c -> c.getCooldownType().getTypeName().equalsIgnoreCase(cooldownType) && c.getCooldownOwner().toString().equals(cooldownOwner))
                 .findFirst()
                 .orElse(null) != null;
+    }
+
+    private String key(String cooldownType, String cooldownOwner) {
+        return cooldownType.toLowerCase(java.util.Locale.ROOT) + '\u0000' + cooldownOwner;
     }
 
 }

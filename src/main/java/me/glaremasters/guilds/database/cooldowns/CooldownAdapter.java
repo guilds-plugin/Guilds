@@ -99,13 +99,21 @@ public class CooldownAdapter {
 
     /** Persists a copied immutable cooldown snapshot and reports partial failures to its caller. */
     public void saveCooldownsStrict(Collection<Cooldown> cooldowns) throws IOException {
+        if (cooldowns == null) throw new IOException("Failed to save cooldown batch: snapshot is null");
+
+        if (provider instanceof CooldownJsonProvider) {
+            ((CooldownJsonProvider) provider).saveCooldownsStrict(cooldowns);
+            return;
+        }
+
         IOException failure = null;
         for (Cooldown cooldown : cooldowns) {
             try {
                 if (!cooldownExists(cooldown)) createCooldown(cooldown);
             } catch (IOException | RuntimeException e) {
+                String identity = cooldown == null ? "<null cooldown>" : cooldown.getCooldownType() + " for " + cooldown.getCooldownOwner();
                 IOException next = new IOException("Failed to save cooldown "
-                        + cooldown.getCooldownType().getTypeName() + " for " + cooldown.getCooldownOwner(), e);
+                        + identity, e);
                 if (failure == null) failure = next;
                 else failure.addSuppressed(next);
             }

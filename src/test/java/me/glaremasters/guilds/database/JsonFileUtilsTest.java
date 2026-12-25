@@ -7,9 +7,13 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.CALLS_REAL_METHODS;
+import static org.mockito.Mockito.mockStatic;
 
 class JsonFileUtilsTest {
     @TempDir
@@ -37,6 +41,23 @@ class JsonFileUtilsTest {
         Files.createFile(tempDir.resolve("outside.json"));
 
         assertNull(JsonFileUtils.findDataFile(folder.toFile(), "../outside"));
+    }
+
+    @Test
+    void removesTemporaryFileWhenWriteThrowsRuntimeException() throws IOException {
+        Path target = tempDir.resolve("atomic.json");
+
+        try (org.mockito.MockedStatic<Files> files = mockStatic(Files.class, CALLS_REAL_METHODS)) {
+            files.when(() -> Files.write(any(Path.class), any(byte[].class)))
+                    .thenThrow(new IllegalStateException("simulated write failure"));
+
+            org.junit.jupiter.api.Assertions.assertThrows(IllegalStateException.class,
+                    () -> JsonFileUtils.writeAtomically(target.toFile(), "payload"));
+        }
+
+        try (Stream<Path> files = Files.list(tempDir)) {
+            assertNull(files.findAny().orElse(null));
+        }
     }
 
     @Test
