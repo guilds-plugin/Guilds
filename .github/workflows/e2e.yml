@@ -2,13 +2,26 @@ name: E2E (Plugwright)
 
 # End-to-end tests against a real Paper server with real player bots.
 #
-# Pull requests split complete spec files across two independent hosted runners. Workflow dispatch
+# Pull requests split complete spec files across four independent hosted runners. Workflow dispatch
 # keeps the full suite in one runner so its existing testFiles/testNames arguments keep working.
 # The plugin preflight file runs before filtered main specs, so every shard checks it independently.
 on:
   pull_request:
+  push:
+    branches: [master]
+    paths:
+      - .github/workflows/e2e.yml
+      - build.gradle.kts
+      - gradle/wrapper/gradle-wrapper.properties
+      - src/test/e2e/prepare-runtime.mjs
+      - src/test/e2e/runtime-pins.json
   workflow_dispatch:
     inputs:
+      runtime-cache-only:
+        description: Prepare or verify the pinned E2E runtime cache on master without running E2E
+        type: boolean
+        required: false
+        default: false
       minecraft-version:
         description: Minecraft version to test against
         required: false
@@ -40,7 +53,10 @@ jobs:
         run: node src/test/e2e/plan-shards.mjs matrix
 
   e2e-runtime:
-    if: github.event_name == 'pull_request'
+    if: >-
+      github.event_name == 'pull_request' ||
+      github.event_name == 'push' ||
+      (github.event_name == 'workflow_dispatch' && inputs.runtime-cache-only && github.ref == 'refs/heads/master')
     runs-on: ubuntu-latest
     steps:
       - name: Checkout sources
@@ -48,10 +64,10 @@ jobs:
 
       - name: Restore immutable runtime cache
         id: runtime-cache
-        uses: actions/cache@v4
+        uses: actions/cache/restore@v4
         with:
           path: build/e2e-runtime
-          # PR caches are merge-ref scoped. This single preparation job is the only cache writer.
+          # PRs can read the trusted default-branch seed but cannot write it. No fallback keys.
           key: e2e-runtime-${{ runner.os }}-${{ hashFiles('src/test/e2e/runtime-pins.json') }}
 
       - name: Set up Java
@@ -83,7 +99,18 @@ jobs:
         if: steps.runtime-cache.outputs.cache-hit == 'true'
         run: node src/test/e2e/prepare-runtime.mjs verify build/e2e-runtime
 
+      - name: Save trusted default-branch runtime cache
+        if: >-
+          steps.runtime-cache.outputs.cache-hit != 'true' &&
+          github.ref == 'refs/heads/master' &&
+          (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.runtime-cache-only))
+        uses: actions/cache/save@v4
+        with:
+          path: build/e2e-runtime
+          key: e2e-runtime-${{ runner.os }}-${{ hashFiles('src/test/e2e/runtime-pins.json') }}
+
       - name: Upload immutable runtime files
+        if: github.event_name == 'pull_request'
         uses: actions/upload-artifact@v4
         with:
           name: e2e-runtime-inputs
@@ -157,7 +184,7 @@ jobs:
             src/test/e2e/generated/*/run/logs/**
 
   e2e-full:
-    if: github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'workflow_dispatch' && !inputs.runtime-cache-only
     name: Plugwright manual full suite
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -238,11 +265,18 @@ jobs:
       - name: Require the selected E2E run to pass
         env:
           EVENT_NAME: ${{ github.event_name }}
+          CACHE_ONLY: ${{ inputs.runtime-cache-only }}
           SHARD_RESULT: ${{ needs.e2e-shard.result }}
           RUNTIME_RESULT: ${{ needs.e2e-runtime.result }}
           FULL_RESULT: ${{ needs.e2e-full.result }}
         run: |
           if [[ "$EVENT_NAME" == pull_request && "$RUNTIME_RESULT" == success && "$SHARD_RESULT" == success ]]; then
+            exit 0
+          fi
+          if [[ "$EVENT_NAME" == push && "$RUNTIME_RESULT" == success ]]; then
+            exit 0
+          fi
+          if [[ "$EVENT_NAME" == workflow_dispatch && "$CACHE_ONLY" == true && "$RUNTIME_RESULT" == success ]]; then
             exit 0
           fi
           if [[ "$EVENT_NAME" == workflow_dispatch && "$FULL_RESULT" == success ]]; then
