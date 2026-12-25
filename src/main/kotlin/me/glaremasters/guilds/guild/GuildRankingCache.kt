@@ -1,5 +1,7 @@
 package me.glaremasters.guilds.guild
 
+import java.util.Collections
+
 /** Caches the three PlaceholderAPI boards while detecting every observable ranking input. */
 class GuildRankingCache(private val guilds: () -> Collection<Guild>) {
     private data class Entry(val guild: Guild, val wins: Int, val losses: Int)
@@ -37,10 +39,12 @@ class GuildRankingCache(private val guilds: () -> Collection<Guild>) {
 
             // Keep these expressions aligned with the original PlaceholderAPI expressions. In
             // particular, sortedBy is stable and reversing it reverses equal-score guilds too.
-            wins = currentGuilds.sortedBy { it.guildScore.wins }.reversed()
-            losses = currentGuilds.sortedBy { it.guildScore.loses }.reversed()
-            wlr = currentGuilds.filter { it.guildScore.wins > 0 && it.guildScore.loses > 0 }
-                .sortedBy { it.guildScore.wins.toDouble() / it.guildScore.loses.toDouble() }.reversed()
+            wins = Collections.unmodifiableList(currentGuilds.sortedBy { it.guildScore.wins }.reversed())
+            losses = Collections.unmodifiableList(currentGuilds.sortedBy { it.guildScore.loses }.reversed())
+            wlr = Collections.unmodifiableList(
+                currentGuilds.filter { it.guildScore.wins > 0 && it.guildScore.loses > 0 }
+                    .sortedBy { it.guildScore.wins.toDouble() / it.guildScore.loses.toDouble() }.reversed()
+            )
             snapshot = current
             initialized = true
         }
