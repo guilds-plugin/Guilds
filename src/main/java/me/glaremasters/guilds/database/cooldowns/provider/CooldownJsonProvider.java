@@ -15,7 +15,10 @@ import java.lang.reflect.Type;
 import java.nio.file.Files;
 import java.sql.Timestamp;
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 public class CooldownJsonProvider implements CooldownProvider {
@@ -60,6 +63,28 @@ public class CooldownJsonProvider implements CooldownProvider {
         writeCooldownFile(cooldownFile, current);
     }
 
+    /** Adds a snapshot in one read and one atomic write while preserving existing record order. */
+    public void saveCooldownsStrict(Collection<Cooldown> cooldowns) throws IOException {
+        if (cooldowns.isEmpty()) return;
+
+        List<Cooldown> current = getAllCooldowns(null);
+        Set<String> keys = new HashSet<>();
+        for (Cooldown existing : current) {
+            keys.add(key(existing.getCooldownType().getTypeName(), existing.getCooldownOwner().toString()));
+        }
+
+        boolean changed = false;
+        for (Cooldown cooldown : cooldowns) {
+            String key = key(cooldown.getCooldownType().getTypeName(), cooldown.getCooldownOwner().toString());
+            if (keys.add(key)) {
+                current.add(new Cooldown(UUID.randomUUID(), cooldown.getCooldownType(), cooldown.getCooldownOwner(), cooldown.getCooldownExpiry()));
+                changed = true;
+            }
+        }
+
+        if (changed) writeCooldownFile(cooldownFile, current);
+    }
+
     @Override
     public void deleteCooldown(@Nullable String tablePrefix, @NotNull String cooldownType, @NotNull String cooldownOwner) throws IOException {
         List<Cooldown> current = getAllCooldowns(tablePrefix);
@@ -68,7 +93,7 @@ public class CooldownJsonProvider implements CooldownProvider {
         writeCooldownFile(cooldownFile, current);
     }
 
-    private void writeCooldownFile(File file, List<Cooldown> cooldowns) throws IOException {
+    protected void writeCooldownFile(File file, List<Cooldown> cooldowns) throws IOException {
         JsonFileUtils.writeAtomically(file, gson.toJson(cooldowns, cooldownCollectionType));
     }
 
@@ -77,6 +102,10 @@ public class CooldownJsonProvider implements CooldownProvider {
                 .filter(c -> c.getCooldownType().getTypeName().equalsIgnoreCase(cooldownType) && c.getCooldownOwner().toString().equals(cooldownOwner))
                 .findFirst()
                 .orElse(null) != null;
+    }
+
+    private String key(String cooldownType, String cooldownOwner) {
+        return cooldownType.toLowerCase(java.util.Locale.ROOT) + '\u0000' + cooldownOwner;
     }
 
 }

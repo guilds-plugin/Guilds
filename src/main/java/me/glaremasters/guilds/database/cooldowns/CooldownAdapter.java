@@ -99,6 +99,11 @@ public class CooldownAdapter {
 
     /** Persists a copied immutable cooldown snapshot and reports partial failures to its caller. */
     public void saveCooldownsStrict(Collection<Cooldown> cooldowns) throws IOException {
+        if (provider instanceof CooldownJsonProvider) {
+            ((CooldownJsonProvider) provider).saveCooldownsStrict(cooldowns);
+            return;
+        }
+
         IOException failure = null;
         for (Cooldown cooldown : cooldowns) {
             try {
