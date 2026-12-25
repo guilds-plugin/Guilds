@@ -41,8 +41,5 @@ jobs:
       - name: Make Gradle wrapper executable
         run: chmod +x ./gradlew
 
-      - name: Run Gradle checks
-        run: ./gradlew clean check --no-daemon --stacktrace --no-configuration-cache
-
-      - name: Build shaded plugin
-        run: ./gradlew shadowJar --no-daemon --stacktrace --no-configuration-cache
+      - name: Run Gradle checks and build shaded plugin
+        run: ./gradlew clean check shadowJar --no-daemon --stacktrace --no-configuration-cache
