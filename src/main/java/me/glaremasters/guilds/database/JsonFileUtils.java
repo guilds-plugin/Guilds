@@ -68,10 +68,10 @@ public final class JsonFileUtils {
         try {
             Files.write(tempFile, data.getBytes(StandardCharsets.UTF_8));
             moveReplacing(tempFile, target);
-        } catch (IOException ex) {
+        } catch (IOException | RuntimeException ex) {
             try {
                 Files.deleteIfExists(tempFile);
-            } catch (IOException deleteEx) {
+            } catch (IOException | RuntimeException deleteEx) {
                 ex.addSuppressed(deleteEx);
             }
             throw ex;
