@@ -81,6 +81,12 @@ function reasonText(reason: unknown): string {
     return JSON.stringify(reason);
 }
 
+/** Return the observed disconnect reason for a player, if its current connection has ended. */
+export function connectionEndReason(player: PlayerWrapper): string | undefined {
+    watchConnection(player);
+    return disconnectedBecause.get(player);
+}
+
 /**
  * Sends one command, holding off just long enough that a burst of them cannot trip Paper's chat
  * throttle. Every helper in the fixture and every spec goes through here rather than

@@ -1,7 +1,7 @@
 import { expect, type PlayerWrapper, type TestContext } from '@plugwright/runner';
 import { settleBuffer } from './assertions.js';
 import { MSG } from './expected.js';
-import { guildBank, guildList, playerBalance, run, waitFor } from './state.js';
+import { connectionEndReason, guildBank, guildList, playerBalance, run, waitFor } from './state.js';
 import { amount, money, received, says, stripColors, waitUntil } from './text.js';
 
 // The pacing helper lives in state.ts so openGui can use it without a cycle. Re-exported here
@@ -440,12 +440,37 @@ export function guildsFixtures(ctx: TestContext): GuildsFixtures {
 
         // The test's bot is still connected while finalizers run, so the player-only delete works.
         const problems: string[] = [];
+        let cleanupPlayer: PlayerWrapper | undefined;
         for (const guild of tracked.splice(0)) {
             if (!surviving.has(guild)) continue;
             try {
                 await remove(ctx.player, guild);
             } catch (error) {
-                problems.push(`${guild}: ${error instanceof Error ? error.message : String(error)}`);
+                const reason = connectionEndReason(ctx.player);
+                if (!reason) {
+                    problems.push(`${guild}: ${error instanceof Error ? error.message : String(error)}`);
+                    continue;
+                }
+
+                // A lagging server can disconnect the test bot while Paper drains its chat
+                // throttle. Teardown still has to delete the tracked guild through the real
+                // player-only confirmation flow, so use one fresh bot for cleanup only.
+                try {
+                    cleanupPlayer ??= await ctx.createPlayer({ username: playerName() });
+                    console.warn(
+                        `[E2E cleanup] ${ctx.player.username} disconnected (${reason}); ` +
+                            `finishing guild cleanup with ${cleanupPlayer.username}`,
+                    );
+                    const remainingGuilds = await guildList(cleanupPlayer);
+                    if (remainingGuilds.some(remaining => remaining.name === guild)) {
+                        await remove(cleanupPlayer, guild);
+                    }
+                } catch (cleanupError) {
+                    problems.push(
+                        `${guild}: original player disconnected (${reason}); cleanup player failed: ` +
+                            `${cleanupError instanceof Error ? cleanupError.message : String(cleanupError)}`,
+                    );
+                }
             }
         }
 
