@@ -145,6 +145,7 @@ error:
   transfer-same-person: "&cSorry, je kan niet de guild overzetten naar de persoon die al de leider is van diezelfde guild!"
   player-no-exist: "&cSorry, het lijkt erop dat die speler nog nooit op de server is geweest!"
   action-stale: "&cThat confirmation is no longer valid. Please run the command again."
+  invalid-price: "&cThis action has an invalid price configured. It cannot be completed until an administrator fixes it."
 bank:
   balance: "&aJouw Guild heeft een bank balans van {amount}."
   deposit-success: "&a{player} heeft zojuist {amount} in de Guild bank gestopt. Het nieuwe totaal is {total}."
@@ -303,6 +304,7 @@ codes:
   info: "&aInvite Code Informatie:\n&aID: &6{code}\n&aAantal keer gebruikt: &6{amount}\n&aAangemaakt door: &6{creator}\n&aGebruikt door: &6{redeemers}"
   max: "&cJe hebt al teveel actieve invite codes voor jouw Guild!"
   invalid-uses: "&cAn invite code must have at least one use!"
+  generation-failed: "&cGuilds could not generate a unique invite code. Please try again, or ask an administrator to increase the invite code length in the config."
 vaults:
   maxed: "&cJe kunt deze kluis niet openen omdat je al het maximale aantal kluizen voor jouw Guild Tier hebt!"
   blacklisted: "&cJe kunt dat item niet in jouw Guild kluis stoppen omdat het op de blacklist staat!"

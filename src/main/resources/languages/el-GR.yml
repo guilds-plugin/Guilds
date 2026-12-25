@@ -145,6 +145,7 @@ error:
   transfer-same-person: "&cΛυπάμαι, δεν μπορώ να μεταφέρω την ιδιοκτησία της ομάδας στο ήδη ιδιοκτήτη της!"
   player-no-exist: "&cΛυπάμαι, μάλλον αυτός ο παίκτης δεν ήταν ποτέ στον εδώ!"
   action-stale: "&cThat confirmation is no longer valid. Please run the command again."
+  invalid-price: "&cThis action has an invalid price configured. It cannot be completed until an administrator fixes it."
 bank:
   balance: "&aΗ τράπεζα της ομάδας σας περιέχει {amount}."
   deposit-success: "&aΟ {player} μόλις κατέθεσε {amount} στην τράπεζα της ομάδας. Τώρα αυτή περιέχει {total}."
@@ -303,6 +304,7 @@ codes:
   info: "&aΠληροφορίες Αριθμού Αιτήματος:\n&aID: &6{code}\n&aΧρήσεις: &6{amount}\n&aΔημιουργός: &6{creator}\n&aΕξαργυρώτες: &6{redeemers}"
   max: "&cΈχετε ήδη πολλούς ενεργούς αριθμούς αιτήματος στην ομάδα σας!"
   invalid-uses: "&cAn invite code must have at least one use!"
+  generation-failed: "&cGuilds could not generate a unique invite code. Please try again, or ask an administrator to increase the invite code length in the config."
 vaults:
   maxed: "&cΔεν μπορείτε να ανοίξετε αυτό το σεντούκι διότι έχετε φτάσει το ανώτατο όριο σεντουκιών για αυτή τη βαθμίδα!"
   blacklisted: "&cΔεν μπορείτε να βάλετε αυτό το αντικείμενο στο σεντούκι της ομάδάς σας διότι βρίσκετε σε μαύρη λίστα!"

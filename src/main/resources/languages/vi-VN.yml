@@ -145,6 +145,7 @@ error:
   transfer-same-person: "&cXin lỗi, bạn không thể chuyển guild tới cùng một người mà đã làm chủ của guild đó!"
   player-no-exist: "&cXin lỗi, hình như người đó chưa từng vào server trước đây!"
   action-stale: "&cThat confirmation is no longer valid. Please run the command again."
+  invalid-price: "&cThis action has an invalid price configured. It cannot be completed until an administrator fixes it."
 bank:
   balance: "&aNgân khố của Guild là {amount}."
   deposit-success: "&a{player} đã bỏ {amount} vào ngân khố Guild. Tổng mới là {total}."
@@ -303,6 +304,7 @@ codes:
   info: "&aInvite Code Information:\n&aID: &6{code}\n&aUses: &6{amount}\n&aCreator: &6{creator}\n&aRedeemers: &6{redeemers}"
   max: "&cYou already have too many active invite codes in your guild!"
   invalid-uses: "&cAn invite code must have at least one use!"
+  generation-failed: "&cGuilds could not generate a unique invite code. Please try again, or ask an administrator to increase the invite code length in the config."
 vaults:
   maxed: "&cYou can't open this vault because you already have the max amount of vaults for your Guild Tier!"
   blacklisted: "&cYou can't put that item in your Guild Vault because it is blacklisted!"

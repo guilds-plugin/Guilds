@@ -145,6 +145,7 @@ error:
   transfer-same-person: "&cИзвините, Вы не можете предать гильдию человеку, который уже является её владельцем!"
   player-no-exist: "&cИзвините, похоже, что этого игрока никогда не было на сервере!"
   action-stale: "&cThat confirmation is no longer valid. Please run the command again."
+  invalid-price: "&cThis action has an invalid price configured. It cannot be completed until an administrator fixes it."
 bank:
   balance: "&aБаланс банка Вашей гильдии составляет {amount}."
   deposit-success: "&a{player} внёс {amount} в банк гильдии. Новый баланс {total}."
@@ -303,6 +304,7 @@ codes:
   info: "&aИнформация о коде приглашения:\n&aID: &6{code}\n&aИспользований: &6{amount}\n&aСоздатель: &6{creator}\n&aАктивировавшие: &6{redeemers}"
   max: "&cВ Вашей гильдии слишком много активных кодов приглашения!"
   invalid-uses: "&cAn invite code must have at least one use!"
+  generation-failed: "&cGuilds could not generate a unique invite code. Please try again, or ask an administrator to increase the invite code length in the config."
 vaults:
   maxed: "&cВы не можете открыть это хранилище, потому что достигнуто максимальное количество хранилищ для уровня Вашей гильдии!"
   blacklisted: "&cЭтот предмет запрещено класть в хранилище гильдии!"

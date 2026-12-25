@@ -145,6 +145,7 @@ error:
   transfer-same-person: "&cSorry, you can't transfer a guild to the same person that is already the leader of that guild!"
   player-no-exist: "&cSorry, it doesn't look like that player has ever been on the server before!"
   action-stale: "&cThat confirmation is no longer valid. Please run the command again."
+  invalid-price: "&cThis action has an invalid price configured. It cannot be completed until an administrator fixes it."
 bank:
   balance: "&8[&6公會&8] &f目前公會金庫: {amount}金幣"
   deposit-success: "&a{player} has just deposited {amount} into the Guild Bank. Your new total is {total}."
@@ -303,6 +304,7 @@ codes:
   info: "&8[&6公會&8] &f邀請碼訊息:\\n&fID: &6{code}\\n&a已使用: &6{amount}\\n&a建立者: &6{creator}\\n&6使用者: &6{redeemers}"
   max: "&8[&6公會&8] &f你公會中的邀請碼已達上限"
   invalid-uses: "&cAn invite code must have at least one use!"
+  generation-failed: "&cGuilds could not generate a unique invite code. Please try again, or ask an administrator to increase the invite code length in the config."
 vaults:
   maxed: "&8[&6公會&8] &f你不能打開公會金庫 因為你已擁有目前公會等級的最大金庫數量"
   blacklisted: "&cYou can't put that item in your Guild Vault because it is blacklisted!"
