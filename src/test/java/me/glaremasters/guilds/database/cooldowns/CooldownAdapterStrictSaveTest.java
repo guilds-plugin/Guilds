@@ -128,6 +128,68 @@ class CooldownAdapterStrictSaveTest {
         assertEquals(valid.getCooldownOwner(), stored.get(0).getCooldownOwner());
     }
 
+    @Test
+    void batchWriteFailureFallsBackToPerRecordWrites() throws Exception {
+        File folder = temp.resolve("fallback/cooldowns").toFile();
+        CooldownJsonProvider seed = new CooldownJsonProvider(folder);
+        seed.createContainer(null);
+        UUID existingOwner = UUID.randomUUID();
+        seed.createCooldown(null, "home", existingOwner.toString(), new java.sql.Timestamp(111L));
+        int[] writes = {0};
+        CooldownJsonProvider fallback = new CooldownJsonProvider(folder) {
+            @Override
+            protected void writeCooldownFile(File target, List<Cooldown> cooldowns) throws IOException {
+                if (++writes[0] == 1) throw new IOException("simulated batch write failure");
+                super.writeCooldownFile(target, cooldowns);
+            }
+        };
+        UUID duplicateOwner = UUID.randomUUID();
+        UUID laterOwner = UUID.randomUUID();
+
+        fallback.saveCooldownsStrict(Arrays.asList(
+                cooldown(Cooldown.Type.Home, existingOwner, 222L),
+                cooldown(Cooldown.Type.Join, duplicateOwner, 333L),
+                cooldown(Cooldown.Type.Join, duplicateOwner, 444L),
+                cooldown(Cooldown.Type.Buffs, laterOwner, 555L)));
+
+        List<Cooldown> stored = fallback.getAllCooldowns(null);
+        assertEquals(3, stored.size());
+        assertEquals(existingOwner, stored.get(0).getCooldownOwner());
+        assertEquals(333L, stored.get(1).getCooldownExpiry());
+        assertEquals(laterOwner, stored.get(2).getCooldownOwner());
+        assertEquals(3, writes[0]);
+    }
+
+    @Test
+    void failedFallbackRecordDoesNotPreventLaterRecordFromSaving() throws Exception {
+        File folder = temp.resolve("partial-fallback/cooldowns").toFile();
+        CooldownJsonProvider seed = new CooldownJsonProvider(folder);
+        seed.createContainer(null);
+        UUID existingOwner = UUID.randomUUID();
+        seed.createCooldown(null, "home", existingOwner.toString(), new java.sql.Timestamp(111L));
+        int[] writes = {0};
+        CooldownJsonProvider fallback = new CooldownJsonProvider(folder) {
+            @Override
+            protected void writeCooldownFile(File target, List<Cooldown> cooldowns) throws IOException {
+                writes[0]++;
+                if (writes[0] <= 2) throw new IOException("simulated write failure " + writes[0]);
+                super.writeCooldownFile(target, cooldowns);
+            }
+        };
+        UUID firstOwner = UUID.randomUUID();
+        UUID laterOwner = UUID.randomUUID();
+
+        assertThrows(IOException.class, () -> fallback.saveCooldownsStrict(Arrays.asList(
+                cooldown(Cooldown.Type.Join, firstOwner, 222L),
+                cooldown(Cooldown.Type.Buffs, laterOwner, 333L))));
+
+        List<Cooldown> stored = fallback.getAllCooldowns(null);
+        assertEquals(2, stored.size());
+        assertEquals(existingOwner, stored.get(0).getCooldownOwner());
+        assertEquals(laterOwner, stored.get(1).getCooldownOwner());
+        assertEquals(3, writes[0]);
+    }
+
     private CooldownAdapter adapter(String name) throws IOException {
         Guilds guilds = Mockito.mock(Guilds.class);
         Mockito.when(guilds.getDataFolder()).thenReturn(temp.resolve(name).toFile());

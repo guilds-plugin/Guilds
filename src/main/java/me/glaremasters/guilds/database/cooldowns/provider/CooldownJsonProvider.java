@@ -79,6 +79,7 @@ public class CooldownJsonProvider implements CooldownProvider {
 
         IOException failure = null;
         boolean changed = false;
+        List<Cooldown> additions = new ArrayList<>();
         for (Cooldown cooldown : cooldowns) {
             try {
                 if (cooldown == null) throw new IllegalArgumentException("cooldown is null");
@@ -86,7 +87,9 @@ public class CooldownJsonProvider implements CooldownProvider {
                 if (!keys.contains(key)) {
                     Long expiry = cooldown.getCooldownExpiry();
                     if (expiry == null) throw new IllegalArgumentException("cooldown expiry is null");
-                    current.add(new Cooldown(UUID.randomUUID(), cooldown.getCooldownType(), cooldown.getCooldownOwner(), expiry));
+                    Cooldown addition = new Cooldown(UUID.randomUUID(), cooldown.getCooldownType(), cooldown.getCooldownOwner(), expiry);
+                    current.add(addition);
+                    additions.add(addition);
                     keys.add(key);
                     changed = true;
                 }
@@ -101,9 +104,18 @@ public class CooldownJsonProvider implements CooldownProvider {
         if (changed) {
             try {
                 writeCooldownFile(cooldownFile, current);
-            } catch (IOException e) {
-                if (failure == null) failure = e;
-                else failure.addSuppressed(e);
+            } catch (IOException | RuntimeException batchWriteFailure) {
+                for (Cooldown addition : additions) {
+                    try {
+                        createCooldown(null, addition.getCooldownId().toString(), addition.getCooldownType().getTypeName(),
+                                addition.getCooldownOwner().toString(), new Timestamp(addition.getCooldownExpiry()));
+                    } catch (IOException | RuntimeException e) {
+                        IOException next = new IOException("Failed to save cooldown " + addition.getCooldownType().getTypeName()
+                                + " for " + addition.getCooldownOwner(), e);
+                        if (failure == null) failure = next;
+                        else failure.addSuppressed(next);
+                    }
+                }
             }
         }
         if (failure != null) throw failure;
