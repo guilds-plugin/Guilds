@@ -1,0 +1,10 @@
+{
+  "minecraftVersion": "1.21.8",
+  "paperBuild": 1,
+  "files": {
+    "server.jar": "ed1d5075df22ca2d41092c35db5c78e9e63c18359e8fed12d88e83c17ba2d346",
+    "plugins/Vault.jar": "a6b5ed97f43a5cf5bbaf00a7c8cd23c5afc9bd003f849875af8b36e6cf77d01d",
+    "plugins/EssentialsX-2.22.0.jar": "bda4685105977fca2e209820a9f0ad24275bd103390a03236f38e59bfdac58e6",
+    "plugins/LuckPerms-Bukkit-5.5.71.jar": "49cecb66fa1fd22a133039a490e9c1e5095a238e7cd66eb9d2a16fe6c897550d"
+  }
+}

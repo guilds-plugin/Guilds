@@ -39,14 +39,66 @@ jobs:
         id: plan
         run: node src/test/e2e/plan-shards.mjs matrix
 
+  e2e-runtime:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout sources
+        uses: actions/checkout@v7
+
+      - name: Restore immutable runtime cache
+        id: runtime-cache
+        uses: actions/cache@v4
+        with:
+          path: build/e2e-runtime
+          # PR caches are merge-ref scoped. This single preparation job is the only cache writer.
+          key: e2e-runtime-${{ runner.os }}-${{ hashFiles('src/test/e2e/runtime-pins.json') }}
+
+      - name: Set up Java
+        if: steps.runtime-cache.outputs.cache-hit != 'true'
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Setup Gradle
+        if: steps.runtime-cache.outputs.cache-hit != 'true'
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-provider: basic
+
+      - name: Make Gradle wrapper executable
+        if: steps.runtime-cache.outputs.cache-hit != 'true'
+        run: chmod +x ./gradlew
+
+      - name: Provision pinned runtime files
+        if: steps.runtime-cache.outputs.cache-hit != 'true'
+        run: ./gradlew plugwrightProvision -Pe2eMinecraftVersion=1.21.8 --no-daemon --stacktrace
+
+      - name: Verify and pack immutable runtime files
+        if: steps.runtime-cache.outputs.cache-hit != 'true'
+        run: node src/test/e2e/prepare-runtime.mjs pack build/e2e-runtime
+
+      - name: Verify restored runtime cache
+        if: steps.runtime-cache.outputs.cache-hit == 'true'
+        run: node src/test/e2e/prepare-runtime.mjs verify build/e2e-runtime
+
+      - name: Upload immutable runtime files
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-runtime-inputs
+          path: build/e2e-runtime/
+          if-no-files-found: error
+          retention-days: 1
+
   e2e-shard:
     if: github.event_name == 'pull_request'
-    needs: plan
+    needs: [plan, e2e-runtime]
     name: Plugwright shard ${{ matrix.id }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
-      max-parallel: 2
+      max-parallel: 4
       matrix:
         include: ${{ fromJSON(needs.plan.outputs.shards) }}
     timeout-minutes: 45
@@ -59,6 +111,12 @@ jobs:
     steps:
       - name: Checkout sources
         uses: actions/checkout@v7
+
+      - name: Download immutable runtime files
+        uses: actions/download-artifact@v5
+        with:
+          name: e2e-runtime-inputs
+          path: build/e2e-runtime
 
       - name: Set up Java
         uses: actions/setup-java@v5
@@ -81,8 +139,11 @@ jobs:
           cache: npm
           cache-dependency-path: src/test/e2e/package-lock.json
 
+      - name: Verify and stage immutable runtime files
+        run: node src/test/e2e/prepare-runtime.mjs verify-stage build/e2e-runtime
+
       - name: Run the E2E shard
-        run: ./gradlew plugwrightTest -Pe2eMinecraftVersion="$E2E_MINECRAFT_VERSION" -PtestFiles="$E2E_TEST_FILES" --no-daemon --stacktrace
+        run: ./gradlew plugwrightTest -Pe2eMinecraftVersion="$E2E_MINECRAFT_VERSION" -Pe2eRuntimeDependencyDir=build/e2e-runtime -PtestFiles="$E2E_TEST_FILES" --no-daemon --stacktrace
 
       - name: Upload shard logs and test reports
         if: always()
@@ -146,7 +207,7 @@ jobs:
 
   e2e-gate:
     if: always()
-    needs: [plan, e2e-shard, e2e-full]
+    needs: [plan, e2e-runtime, e2e-shard, e2e-full]
     name: Plugwright ${{ inputs.minecraft-version || '1.21.8' }}
     runs-on: ubuntu-latest
     steps:
@@ -165,7 +226,12 @@ jobs:
         if: github.event_name == 'pull_request'
         env:
           SHARD_RESULT: ${{ needs.e2e-shard.result }}
+          RUNTIME_RESULT: ${{ needs.e2e-runtime.result }}
         run: |
+          if [[ "$RUNTIME_RESULT" != success ]]; then
+            echo "Runtime preparation result: $RUNTIME_RESULT"
+            exit 1
+          fi
           node src/test/e2e/plan-shards.mjs verify shard-reports
           test "$SHARD_RESULT" = success
 
@@ -173,9 +239,10 @@ jobs:
         env:
           EVENT_NAME: ${{ github.event_name }}
           SHARD_RESULT: ${{ needs.e2e-shard.result }}
+          RUNTIME_RESULT: ${{ needs.e2e-runtime.result }}
           FULL_RESULT: ${{ needs.e2e-full.result }}
         run: |
-          if [[ "$EVENT_NAME" == pull_request && "$SHARD_RESULT" == success ]]; then
+          if [[ "$EVENT_NAME" == pull_request && "$RUNTIME_RESULT" == success && "$SHARD_RESULT" == success ]]; then
             exit 0
           fi
           if [[ "$EVENT_NAME" == workflow_dispatch && "$FULL_RESULT" == success ]]; then

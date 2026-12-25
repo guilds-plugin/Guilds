@@ -609,19 +609,34 @@ plugwright {
              * runServer* tasks. Vault is not on Hangar or any Maven repo, so it comes from the
              * upstream release jar; LuckPerms' loader URL moved, so Modrinth's copy is used.
              */
-            downloadPlugins {
-                url("https://github.com/MilkBowl/Vault/releases/download/1.7.3/Vault.jar")
-                url("https://cdn.modrinth.com/data/hXiIvTyT/versions/nY6VN1XH/EssentialsX-2.22.0.jar")
-                url("https://cdn.modrinth.com/data/Vebnzrzj/versions/b0mk8uS6/LuckPerms-Bukkit-5.5.71.jar")
+            val runtimeDependencyDir = providers.gradleProperty("e2eRuntimeDependencyDir")
+            if (!runtimeDependencyDir.isPresent) {
+                downloadPlugins {
+                    url("https://github.com/MilkBowl/Vault/releases/download/1.7.3/Vault.jar")
+                    url("https://cdn.modrinth.com/data/hXiIvTyT/versions/nY6VN1XH/EssentialsX-2.22.0.jar")
+                    url("https://cdn.modrinth.com/data/Vebnzrzj/versions/b0mk8uS6/LuckPerms-Bukkit-5.5.71.jar")
+                }
             }
 
             /*
-             * Guilds has no plugin.yml defaults for its commands, so a non-op player has none of
-             * `guilds.command.*`. Staging the config here is what makes every test deterministic:
-             * `plugwrightClean` wipes the run directory before each provision, so the plugin only
-             * ever sees this config and a freshly generated tiers.yml/roles.yml.
+             * Plugwright clears the run directory before provisioning. Stage verified dependency
+             * jars and Guilds' deterministic test configs together so neither replaces the other.
+             * Guilds has no plugin.yml defaults for its commands, so the staged config is what
+             * keeps non-op command permissions and generated roles/tiers deterministic.
              */
             writeFiles {
+                if (runtimeDependencyDir.isPresent) {
+                    val dependencyDir = file(runtimeDependencyDir.get())
+                    file("plugins/Vault.jar", dependencyDir.resolve("plugins/Vault.jar"))
+                    file(
+                        "plugins/EssentialsX-2.22.0.jar",
+                        dependencyDir.resolve("plugins/EssentialsX-2.22.0.jar"),
+                    )
+                    file(
+                        "plugins/LuckPerms-Bukkit-5.5.71.jar",
+                        dependencyDir.resolve("plugins/LuckPerms-Bukkit-5.5.71.jar"),
+                    )
+                }
                 file("plugins/Guilds/config.yml", file("src/test/e2e/server/plugins/Guilds/config.yml"))
                 file("plugins/Guilds/tiers.yml", file("src/test/e2e/server/plugins/Guilds/tiers.yml"))
                 file("plugins/Guilds/buffs.yml", file("src/test/e2e/server/plugins/Guilds/buffs.yml"))
