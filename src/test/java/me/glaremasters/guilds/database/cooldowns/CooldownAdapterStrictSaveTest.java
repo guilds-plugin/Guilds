@@ -190,6 +190,37 @@ class CooldownAdapterStrictSaveTest {
         assertEquals(3, writes[0]);
     }
 
+    @Test
+    void completedBatchWithReportedFailureDoesNotDuplicateDuringFallback() throws Exception {
+        File folder = temp.resolve("ambiguous-fallback/cooldowns").toFile();
+        CooldownJsonProvider seed = new CooldownJsonProvider(folder);
+        seed.createContainer(null);
+        int[] writes = {0};
+        CooldownJsonProvider fallback = new CooldownJsonProvider(folder) {
+            @Override
+            protected void writeCooldownFile(File target, List<Cooldown> cooldowns) throws IOException {
+                writes[0]++;
+                if (writes[0] == 1) {
+                    super.writeCooldownFile(target, cooldowns);
+                    throw new IOException("simulated ambiguous completion");
+                }
+                super.writeCooldownFile(target, cooldowns);
+            }
+        };
+        UUID firstOwner = UUID.randomUUID();
+        UUID secondOwner = UUID.randomUUID();
+
+        fallback.saveCooldownsStrict(Arrays.asList(
+                cooldown(Cooldown.Type.Home, firstOwner, 111L),
+                cooldown(Cooldown.Type.Join, secondOwner, 222L)));
+
+        List<Cooldown> stored = fallback.getAllCooldowns(null);
+        assertEquals(2, stored.size());
+        assertEquals(firstOwner, stored.get(0).getCooldownOwner());
+        assertEquals(secondOwner, stored.get(1).getCooldownOwner());
+        assertEquals(1, writes[0]);
+    }
+
     private CooldownAdapter adapter(String name) throws IOException {
         Guilds guilds = Mockito.mock(Guilds.class);
         Mockito.when(guilds.getDataFolder()).thenReturn(temp.resolve(name).toFile());
